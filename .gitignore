@@ -1,5 +1,6 @@
 HELP.md
 /application-local.properties
+/src/test/http-client.private.env.json
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
