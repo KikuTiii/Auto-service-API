@@ -1,0 +1,105 @@
+@baseUrl = http://localhost:8080
+
+# Configure apiUsuario e apiSenha em http-client.private.env.json e selecione o ambiente no IntelliJ.
+# Use as credenciais do Spring Security. Execute as requisições em ordem.
+
+### Obter token CSRF e iniciar sessão HTTP
+GET {{baseUrl}}/login
+Accept: text/html
+
+> {%
+    client.global.clear("clientesCsrf");
+    const token = String(response.body).match(/name="_csrf"[^>]*value="([^"]+)"/);
+    client.test("Página de login com token CSRF", function () {
+        client.assert(response.status === 200 && token !== null, "Token CSRF indisponível");
+    });
+    if (token) {
+        client.global.set("clientesCsrf", token[1]);
+    }
+%}
+
+### Cadastrar cliente com CPF formatado (201)
+< {%
+    const base = String(Math.floor(Math.random() * 900000000) + 100000000);
+    const calcularDigito = function (numero) {
+        const soma = [...numero].reduce((total, digito, indice) =>
+            total + Number(digito) * (numero.length + 1 - indice), 0);
+        const resto = soma % 11;
+        return resto < 2 ? 0 : 11 - resto;
+    };
+    const comPrimeiroDigito = base + calcularDigito(base);
+    const cpf = comPrimeiroDigito + calcularDigito(comPrimeiroDigito);
+    const cpfFormatado = cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    client.global.set("clientesCpf", cpf);
+    client.variables.set("cpfFormatado", cpfFormatado);
+%}
+POST {{baseUrl}}/clientes
+Authorization: Basic {{apiUsuario}} {{apiSenha}}
+X-CSRF-TOKEN: {{clientesCsrf}}
+Content-Type: application/json
+
+{
+  "nome": "Cliente de Teste",
+  "tipoDocumento": "CPF",
+  "documento": "{{cpfFormatado}}"
+}
+
+> {%
+    client.test("Cliente criado", function () {
+        client.assert(response.status === 201, "Esperado 201, recebido " + response.status);
+    });
+%}
+
+### Repetir o mesmo CPF sem máscara (409)
+POST {{baseUrl}}/clientes
+Authorization: Basic {{apiUsuario}} {{apiSenha}}
+X-CSRF-TOKEN: {{clientesCsrf}}
+Content-Type: application/json
+
+{
+  "nome": "Cliente Duplicado",
+  "tipoDocumento": "CPF",
+  "documento": "{{clientesCpf}}"
+}
+
+> {%
+    client.test("CPF duplicado", function () {
+        client.assert(response.status === 409, "Esperado 409, recebido " + response.status);
+    });
+%}
+
+### Rejeitar CPF com dígito verificador inválido (400)
+POST {{baseUrl}}/clientes
+Authorization: Basic {{apiUsuario}} {{apiSenha}}
+X-CSRF-TOKEN: {{clientesCsrf}}
+Content-Type: application/json
+
+{
+  "nome": "Cliente de Teste",
+  "tipoDocumento": "CPF",
+  "documento": "123.456.789-00"
+}
+
+> {%
+    client.test("CPF inválido", function () {
+        client.assert(response.status === 400, "Esperado 400, recebido " + response.status);
+    });
+%}
+
+### Rejeitar nome em branco (400)
+POST {{baseUrl}}/clientes
+Authorization: Basic {{apiUsuario}} {{apiSenha}}
+X-CSRF-TOKEN: {{clientesCsrf}}
+Content-Type: application/json
+
+{
+  "nome": " ",
+  "tipoDocumento": "CPF",
+  "documento": "{{clientesCpf}}"
+}
+
+> {%
+    client.test("Nome obrigatório", function () {
+        client.assert(response.status === 400, "Esperado 400, recebido " + response.status);
+    });
+%}
