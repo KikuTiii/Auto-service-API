@@ -1,5 +1,6 @@
-package com.example.autoserviceapi.controller;
+package com.example.autoserviceapi.controller.handler;
 
+import com.example.autoserviceapi.controller.ClienteController;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
 import com.example.autoserviceapi.exception.DocumentoInvalidoException;
