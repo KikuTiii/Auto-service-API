@@ -22,6 +22,9 @@ public class Cliente {
     @Column(nullable = false, length = 14)
     private String documento;
 
+    @Column(nullable = false)
+    private boolean ativo = true;
+
 
 
     public Long getId() {
@@ -54,5 +57,13 @@ public class Cliente {
 
     public void setDocumento(String documento) {
         this.documento = documento;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void desativar() {
+        this.ativo = false;
     }
 }

@@ -1,5 +1,6 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
 import com.example.autoserviceapi.exception.DocumentoInvalidoException;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice(assignableTypes = ClienteController.class)
 public class ClienteExceptionHandler {
+
+    @ExceptionHandler(ClienteNaoEncontradoException.class)
+    public ProblemDetail clienteNaoEncontrado(ClienteNaoEncontradoException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, erro.getMessage());
+    }
 
     @ExceptionHandler(DocumentoInvalidoException.class)
     public ProblemDetail documentoInvalido(DocumentoInvalidoException erro) {

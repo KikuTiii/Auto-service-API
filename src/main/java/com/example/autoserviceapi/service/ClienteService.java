@@ -2,15 +2,19 @@ package com.example.autoserviceapi.service;
 
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
+import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
+import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.repository.ClienteRepository;
 import com.example.autoserviceapi.exception.DocumentoInvalidoException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -41,6 +45,36 @@ public class ClienteService {
         Cliente clienteSalvo =  salvarCliente(cliente);
 
         return ClienteResponse.fromEntity(clienteSalvo);
+    }
+
+    @Transactional(readOnly = true)
+    public ClienteResponse buscarPorId(Long id) {
+        return clienteRepository.findByIdAndAtivoTrue(id)
+                .map(ClienteResponse::fromEntity)
+                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClienteResponse> listar() {
+        return clienteRepository.findAllByAtivoTrueOrderByIdAsc().stream()
+                .map(ClienteResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public ClienteResponse atualizar(Long id, AtualizarClienteRequest request) {
+        Cliente cliente = clienteRepository.findOneById(id)
+                .filter(Cliente::isAtivo)
+                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
+        cliente.setNome(request.nome().strip());
+        return ClienteResponse.fromEntity(cliente);
+    }
+
+    @Transactional
+    public void desativar(Long id) {
+        Cliente cliente = clienteRepository.findOneById(id)
+                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
+        cliente.desativar();
     }
 
     private Cliente salvarCliente(Cliente cliente) {
