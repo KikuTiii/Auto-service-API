@@ -1,0 +1,49 @@
+package com.example.autoserviceapi.controller;
+
+import com.example.autoserviceapi.dto.servico.AtualizarServicoRequest;
+import com.example.autoserviceapi.dto.servico.CriarServicoRequest;
+import com.example.autoserviceapi.dto.servico.ServicoResponse;
+import com.example.autoserviceapi.service.ServicoService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/servicos")
+public class ServicoController {
+
+    private final ServicoService servicoService;
+
+    public ServicoController(ServicoService servicoService) {
+        this.servicoService = servicoService;
+    }
+
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping
+    public ServicoResponse cadastrar(@Valid @RequestBody CriarServicoRequest request) {
+        return servicoService.cadastrar(request);
+    }
+
+    @GetMapping
+    public List<ServicoResponse> listar() {
+        return servicoService.listar();
+    }
+
+    @GetMapping("/{id}")
+    public ServicoResponse buscarPorId(@PathVariable Long id) {
+        return servicoService.buscarPorId(id);
+    }
+
+    @PutMapping("/{id}")
+    public ServicoResponse atualizar(@PathVariable Long id, @Valid @RequestBody AtualizarServicoRequest request) {
+        return servicoService.atualizar(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletar(@PathVariable Long id) {
+        servicoService.deletar(id);
+    }
+}
