@@ -1,0 +1,85 @@
+package com.example.autoserviceapi.service;
+
+import com.example.autoserviceapi.domain.Cliente;
+import com.example.autoserviceapi.domain.ItemServicoOs;
+import com.example.autoserviceapi.domain.OrdemServico;
+import com.example.autoserviceapi.domain.Servico;
+import com.example.autoserviceapi.domain.Veiculo;
+import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
+import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
+import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
+import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
+import com.example.autoserviceapi.repository.ItemServicoOsRepository;
+import com.example.autoserviceapi.repository.OrdemServicoRepository;
+import com.example.autoserviceapi.repository.ServicoRepository;
+import com.example.autoserviceapi.repository.VeiculoRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+public class OrdemServicoService {
+
+    private final ClienteService clienteService;
+    private final VeiculoRepository veiculoRepository;
+    private final ServicoRepository servicoRepository;
+    private final OrdemServicoRepository ordemServicoRepository;
+    private final ItemServicoOsRepository itemServicoOsRepository;
+
+    public OrdemServicoService(
+            ClienteService clienteService,
+            VeiculoRepository veiculoRepository,
+            ServicoRepository servicoRepository,
+            OrdemServicoRepository ordemServicoRepository,
+            ItemServicoOsRepository itemServicoOsRepository
+    ) {
+        this.clienteService = clienteService;
+        this.veiculoRepository = veiculoRepository;
+        this.servicoRepository = servicoRepository;
+        this.ordemServicoRepository = ordemServicoRepository;
+        this.itemServicoOsRepository = itemServicoOsRepository;
+    }
+
+    @Transactional
+    public OrdemServicoResponse abrir(AbrirOrdemServicoRequest request) {
+        Cliente cliente = clienteService.buscarAtivoPorDocumentoParaAlteracao(
+                request.tipoDocumento(), request.documento());
+        Veiculo veiculo = veiculoRepository.findById(request.veiculoId())
+                .orElseThrow(() -> new VeiculoNaoEncontradoException(request.veiculoId()));
+
+        if (!cliente.getId().equals(veiculo.getCliente().getId())) {
+            throw new AberturaOrdemInvalidaException("O veículo não está cadastrado para esse cliente.");
+        }
+
+        List<Servico> servicos = buscarServicos(request.servicoIds());
+        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
+        List<ItemServicoOs> itens = itemServicoOsRepository.saveAll(servicos.stream()
+                .map(servico -> new ItemServicoOs(ordem, servico))
+                .toList());
+
+        return OrdemServicoResponse.fromEntity(ordem, itens);
+    }
+
+    private List<Servico> buscarServicos(List<Long> ids) {
+        if (ids.isEmpty() || new HashSet<>(ids).size() != ids.size()) {
+            throw new AberturaOrdemInvalidaException("Informe pelo menos um serviço e evite IDs repetidos.");
+        }
+
+        Map<Long, Servico> servicosPorId = servicoRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Servico::getId, Function.identity()));
+
+        return ids.stream().map(id -> {
+            Servico servico = servicosPorId.get(id);
+            if (servico == null) {
+                throw new ServicoNaoEncontradoException(id);
+            }
+            return servico;
+        }).toList();
+    }
+}

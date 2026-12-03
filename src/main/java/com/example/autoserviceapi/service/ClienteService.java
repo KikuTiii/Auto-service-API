@@ -77,6 +77,14 @@ public class ClienteService {
         cliente.desativar();
     }
 
+    Cliente buscarAtivoPorDocumentoParaAlteracao(TipoDocumento tipo, String documento) {
+        String normalizado = normalizarDocumento(tipo, documento);
+        validarDigitosVerificadores(tipo, normalizado);
+        return clienteRepository.findByTipoDocumentoAndDocumentoAndAtivoTrue(tipo, normalizado)
+                .orElseThrow(() -> new ClienteNaoEncontradoException(
+                        "Cliente ativo não encontrado para o documento informado."));
+    }
+
     private Cliente salvarCliente(Cliente cliente) {
         try {
             return clienteRepository.saveAndFlush(cliente);

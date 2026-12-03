@@ -1,6 +1,7 @@
 package com.example.autoserviceapi.repository;
 
 import com.example.autoserviceapi.domain.Cliente;
+import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,4 +19,7 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Cliente> findOneById(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Cliente> findByTipoDocumentoAndDocumentoAndAtivoTrue(TipoDocumento tipo, String documento);
 }
