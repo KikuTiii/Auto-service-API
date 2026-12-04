@@ -8,12 +8,14 @@ import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
+import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
 import com.example.autoserviceapi.repository.ItemServicoOsRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
 import com.example.autoserviceapi.repository.ServicoRepository;
 import com.example.autoserviceapi.repository.VeiculoRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,6 +66,30 @@ public class OrdemServicoService {
                 .toList());
 
         return OrdemServicoResponse.fromEntity(ordem, itens);
+    }
+
+    @Transactional(readOnly = true)
+    public OrdemServicoResponse buscarPorId(Long id) {
+        OrdemServico ordem = ordemServicoRepository.findById(id)
+                .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
+        return OrdemServicoResponse.fromEntity(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrdemServicoResponse> listar() {
+        List<OrdemServico> ordens = ordemServicoRepository.findAll(Sort.by("id"));
+        if (ordens.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> ids = ordens.stream().map(OrdemServico::getId).toList();
+        Map<Long, List<ItemServicoOs>> itensPorOrdem = itemServicoOsRepository.buscarPorOrdens(ids).stream()
+                .collect(Collectors.groupingBy(item -> item.getOrdemServico().getId()));
+
+        return ordens.stream()
+                .map(ordem -> OrdemServicoResponse.fromEntity(
+                        ordem, itensPorOrdem.getOrDefault(ordem.getId(), List.of())))
+                .toList();
     }
 
     private List<Servico> buscarServicos(List<Long> ids) {
