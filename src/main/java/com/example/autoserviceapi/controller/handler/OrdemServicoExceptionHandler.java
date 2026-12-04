@@ -4,6 +4,7 @@ import com.example.autoserviceapi.controller.OrdemServicoController;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.DocumentoInvalidoException;
+import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,8 @@ public class OrdemServicoExceptionHandler {
     @ExceptionHandler({
             ClienteNaoEncontradoException.class,
             VeiculoNaoEncontradoException.class,
-            ServicoNaoEncontradoException.class
+            ServicoNaoEncontradoException.class,
+            OrdemServicoNaoEncontradaException.class
     })
     public ProblemDetail recursoNaoEncontrado(RuntimeException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, erro.getMessage());

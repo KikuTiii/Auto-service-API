@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/ordens-servico")
 public class OrdemServicoController {
@@ -21,5 +23,15 @@ public class OrdemServicoController {
     @ResponseStatus(HttpStatus.CREATED)
     public OrdemServicoResponse abrir(@Valid @RequestBody AbrirOrdemServicoRequest request) {
         return ordemServicoService.abrir(request);
+    }
+
+    @GetMapping
+    public List<OrdemServicoResponse> listar() {
+        return ordemServicoService.listar();
+    }
+
+    @GetMapping("/{id}")
+    public OrdemServicoResponse buscarPorId(@PathVariable Long id) {
+        return ordemServicoService.buscarPorId(id);
     }
 }
