@@ -68,6 +68,18 @@ public class OrdemServicoService {
         return OrdemServicoResponse.fromEntity(ordem, itens);
     }
 
+    @Transactional
+    public OrdemServicoResponse iniciarDiagnostico(Long id){
+        OrdemServico ordemServico = ordemServicoRepository.findOneById(id)
+                .orElseThrow(()-> new OrdemServicoNaoEncontradaException(id));
+
+        ordemServico.iniciarDiagnostico();
+
+        return OrdemServicoResponse.fromEntity(
+                ordemServico, itemServicoOsRepository.buscarPorOrdens(List.of(id))
+        );
+    }
+
     @Transactional(readOnly = true)
     public OrdemServicoResponse buscarPorId(Long id) {
         OrdemServico ordem = ordemServicoRepository.findById(id)
