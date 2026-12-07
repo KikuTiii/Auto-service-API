@@ -1,12 +1,7 @@
 package com.example.autoserviceapi.controller.handler;
 
 import com.example.autoserviceapi.controller.OrdemServicoController;
-import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
-import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
-import com.example.autoserviceapi.exception.DocumentoInvalidoException;
-import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
-import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
-import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
+import com.example.autoserviceapi.exception.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,5 +23,10 @@ public class OrdemServicoExceptionHandler {
     })
     public ProblemDetail recursoNaoEncontrado(RuntimeException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, erro.getMessage());
+    }
+
+    @ExceptionHandler(TransicaoOrdemServicoInvalidaException.class)
+    public ProblemDetail transicaoInvalida(TransicaoOrdemServicoInvalidaException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
     }
 }
