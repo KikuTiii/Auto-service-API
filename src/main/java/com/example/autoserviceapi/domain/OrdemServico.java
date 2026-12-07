@@ -1,6 +1,7 @@
 package com.example.autoserviceapi.domain;
 
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
+import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -40,6 +41,16 @@ public class OrdemServico {
     private Instant dataEntrega;
 
     protected OrdemServico() {
+    }
+
+    public void iniciarDiagnostico() {
+        if (status != StatusOrdemServico.RECEBIDA) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "O diagnóstico só pode ser iniciado quando a OS está RECEBIDA. Status atual: " + status
+            );
+        }
+
+        this.status = StatusOrdemServico.EM_DIAGNOSTICO;
     }
 
     public OrdemServico(Veiculo veiculo) {

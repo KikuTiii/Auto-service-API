@@ -25,6 +25,11 @@ public class OrdemServicoController {
         return ordemServicoService.abrir(request);
     }
 
+    @PostMapping("/{id}/diagnostico")
+    public OrdemServicoResponse iniciarDiagnostico(@PathVariable Long id) {
+        return ordemServicoService.iniciarDiagnostico(id);
+    }
+
     @GetMapping
     public List<OrdemServicoResponse> listar() {
         return ordemServicoService.listar();
