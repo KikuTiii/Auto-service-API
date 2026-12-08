@@ -176,6 +176,45 @@ class OrdemServicoPecasIntegrationTest {
         assertEquals(1, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
     }
 
+    @Test
+    @Transactional
+    @WithMockUser
+    void finalizaExecucaoEEntregaSomenteNaOrdemPermitida() throws Exception {
+        Cliente cliente = criarCliente();
+        Veiculo veiculo = criarVeiculo(cliente, "TST1A04");
+        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
+
+        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inicioExecucao").isNotEmpty());
+
+        mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(StatusOrdemServico.FINALIZADA.name()))
+                .andExpect(jsonPath("$.fimExecucao").isNotEmpty());
+        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(StatusOrdemServico.ENTREGUE.name()))
+                .andExpect(jsonPath("$.dataEntrega").isNotEmpty());
+        mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+    }
+
     private void iniciarDiagnosticoEAdicionarPeca(Long ordemId, Long pecaId, int quantidade) throws Exception {
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico", ordemId).with(csrf()))
                 .andExpect(status().isOk());
