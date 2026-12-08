@@ -141,6 +141,20 @@ public class OrdemServicoService {
     }
 
     @Transactional
+    public OrdemServicoResponse finalizarExecucao(Long id) {
+        OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.finalizarExecucao();
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
+    public OrdemServicoResponse registrarEntrega(Long id) {
+        OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.registrarEntrega();
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
     public OrdemServicoResponse adicionarPeca(Long ordemId, AdicionarPecaOrdemServicoRequest request) {
         OrdemServico ordem = ordemServicoRepository.findOneById(ordemId)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(ordemId));
