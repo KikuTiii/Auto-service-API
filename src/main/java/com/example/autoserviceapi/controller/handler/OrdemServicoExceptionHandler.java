@@ -19,6 +19,7 @@ public class OrdemServicoExceptionHandler {
             ClienteNaoEncontradoException.class,
             VeiculoNaoEncontradoException.class,
             ServicoNaoEncontradoException.class,
+            PecaInsumoNaoEncontradoException.class,
             OrdemServicoNaoEncontradaException.class
     })
     public ProblemDetail recursoNaoEncontrado(RuntimeException erro) {

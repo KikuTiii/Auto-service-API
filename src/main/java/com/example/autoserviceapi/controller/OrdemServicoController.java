@@ -1,6 +1,7 @@
 package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
@@ -28,6 +29,14 @@ public class OrdemServicoController {
     @PostMapping("/{id}/diagnostico")
     public OrdemServicoResponse iniciarDiagnostico(@PathVariable Long id) {
         return ordemServicoService.iniciarDiagnostico(id);
+    }
+
+    @PostMapping("/{id}/pecas-insumos")
+    public OrdemServicoResponse adicionarPeca(
+            @PathVariable Long id,
+            @Valid @RequestBody AdicionarPecaOrdemServicoRequest request
+    ) {
+        return ordemServicoService.adicionarPeca(id, request);
     }
 
     @GetMapping

@@ -6,6 +6,8 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "ordem_servico")
@@ -39,6 +41,9 @@ public class OrdemServico {
 
     @Column(name = "data_entrega")
     private Instant dataEntrega;
+
+    @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemPecaOs> itensPeca = new ArrayList<>();
 
     protected OrdemServico() {
     }
@@ -90,5 +95,25 @@ public class OrdemServico {
 
     public Instant getDataEntrega() {
         return dataEntrega;
+    }
+
+    public List<ItemPecaOs> getItensPeca() {
+        return List.copyOf(itensPeca);
+    }
+
+    public void adicionarPeca(PecaInsumo pecaInsumo, int quantidade) {
+        if (status != StatusOrdemServico.EM_DIAGNOSTICO) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "Só é possível adicionar peças ou insumos quando a OS está EM_DIAGNOSTICO. Status atual: " + status
+            );
+        }
+        boolean jaIncluida = itensPeca.stream()
+                .anyMatch(item -> item.getPecaInsumo().getId().equals(pecaInsumo.getId()));
+        if (jaIncluida) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "A peça ou insumo já está incluída na OS. Atualize a quantidade no mesmo item."
+            );
+        }
+        itensPeca.add(new ItemPecaOs(this, pecaInsumo, quantidade));
     }
 }
