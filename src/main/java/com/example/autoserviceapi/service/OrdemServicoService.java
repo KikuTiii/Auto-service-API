@@ -2,19 +2,26 @@ package com.example.autoserviceapi.service;
 
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.ItemServicoOs;
+import com.example.autoserviceapi.domain.ItemPecaOs;
 import com.example.autoserviceapi.domain.OrdemServico;
+import com.example.autoserviceapi.domain.PecaInsumo;
 import com.example.autoserviceapi.domain.Servico;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
 import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
+import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
+import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
 import com.example.autoserviceapi.repository.ItemServicoOsRepository;
+import com.example.autoserviceapi.repository.ItemPecaOsRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
 import com.example.autoserviceapi.repository.ServicoRepository;
 import com.example.autoserviceapi.repository.VeiculoRepository;
+import com.example.autoserviceapi.repository.PecaInsumoRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,19 +40,25 @@ public class OrdemServicoService {
     private final ServicoRepository servicoRepository;
     private final OrdemServicoRepository ordemServicoRepository;
     private final ItemServicoOsRepository itemServicoOsRepository;
+    private final ItemPecaOsRepository itemPecaOsRepository;
+    private final PecaInsumoRepository pecaInsumoRepository;
 
     public OrdemServicoService(
             ClienteService clienteService,
             VeiculoRepository veiculoRepository,
             ServicoRepository servicoRepository,
             OrdemServicoRepository ordemServicoRepository,
-            ItemServicoOsRepository itemServicoOsRepository
+            ItemServicoOsRepository itemServicoOsRepository,
+            ItemPecaOsRepository itemPecaOsRepository,
+            PecaInsumoRepository pecaInsumoRepository
     ) {
         this.clienteService = clienteService;
         this.veiculoRepository = veiculoRepository;
         this.servicoRepository = servicoRepository;
         this.ordemServicoRepository = ordemServicoRepository;
         this.itemServicoOsRepository = itemServicoOsRepository;
+        this.itemPecaOsRepository = itemPecaOsRepository;
+        this.pecaInsumoRepository = pecaInsumoRepository;
     }
 
     @Transactional
@@ -65,7 +78,7 @@ public class OrdemServicoService {
                 .map(servico -> new ItemServicoOs(ordem, servico))
                 .toList());
 
-        return OrdemServicoResponse.fromEntity(ordem, itens);
+        return resposta(ordem, itens);
     }
 
     @Transactional
@@ -75,16 +88,32 @@ public class OrdemServicoService {
 
         ordemServico.iniciarDiagnostico();
 
-        return OrdemServicoResponse.fromEntity(
-                ordemServico, itemServicoOsRepository.buscarPorOrdens(List.of(id))
-        );
+        return resposta(ordemServico, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
+    public OrdemServicoResponse adicionarPeca(Long ordemId, AdicionarPecaOrdemServicoRequest request) {
+        OrdemServico ordem = ordemServicoRepository.findOneById(ordemId)
+                .orElseThrow(() -> new OrdemServicoNaoEncontradaException(ordemId));
+        PecaInsumo peca = pecaInsumoRepository.findOneById(request.pecaInsumoId())
+                .orElseThrow(() -> new PecaInsumoNaoEncontradoException(request.pecaInsumoId()));
+
+        if (itemPecaOsRepository.existsByOrdemServicoIdAndPecaInsumoId(ordemId, peca.getId())) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "A peça ou insumo já está incluída na OS. Envie uma única inclusão por peça."
+            );
+        }
+
+        ordem.adicionarPeca(peca, request.quantidade());
+        itemPecaOsRepository.save(ordem.getItensPeca().get(ordem.getItensPeca().size() - 1));
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(ordemId)));
     }
 
     @Transactional(readOnly = true)
     public OrdemServicoResponse buscarPorId(Long id) {
         OrdemServico ordem = ordemServicoRepository.findById(id)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
-        return OrdemServicoResponse.fromEntity(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
     }
 
     @Transactional(readOnly = true)
@@ -97,11 +126,20 @@ public class OrdemServicoService {
         List<Long> ids = ordens.stream().map(OrdemServico::getId).toList();
         Map<Long, List<ItemServicoOs>> itensPorOrdem = itemServicoOsRepository.buscarPorOrdens(ids).stream()
                 .collect(Collectors.groupingBy(item -> item.getOrdemServico().getId()));
+        Map<Long, List<ItemPecaOs>> pecasPorOrdem = itemPecaOsRepository.buscarPorOrdens(ids).stream()
+                .collect(Collectors.groupingBy(item -> item.getOrdemServico().getId()));
 
         return ordens.stream()
                 .map(ordem -> OrdemServicoResponse.fromEntity(
-                        ordem, itensPorOrdem.getOrDefault(ordem.getId(), List.of())))
+                        ordem,
+                        itensPorOrdem.getOrDefault(ordem.getId(), List.of()),
+                        pecasPorOrdem.getOrDefault(ordem.getId(), List.of())))
                 .toList();
+    }
+
+    private OrdemServicoResponse resposta(OrdemServico ordem, List<ItemServicoOs> itensServico) {
+        List<ItemPecaOs> itensPeca = itemPecaOsRepository.buscarPorOrdens(List.of(ordem.getId()));
+        return OrdemServicoResponse.fromEntity(ordem, itensServico, itensPeca);
     }
 
     private List<Servico> buscarServicos(List<Long> ids) {
