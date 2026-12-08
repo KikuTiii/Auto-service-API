@@ -58,6 +58,38 @@ public class OrdemServico {
         this.status = StatusOrdemServico.EM_DIAGNOSTICO;
     }
 
+    public void concluirDiagnostico() {
+        if (status != StatusOrdemServico.EM_DIAGNOSTICO) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "O diagnóstico só pode ser concluído quando a OS está EM_DIAGNOSTICO. Status atual: " + status
+            );
+        }
+        this.status = StatusOrdemServico.AGUARDANDO_APROVACAO;
+    }
+
+    public void aprovarOrcamento() {
+        validarPodeAprovarOrcamento();
+        this.status = StatusOrdemServico.EM_EXECUCAO;
+        this.inicioExecucao = Instant.now();
+    }
+
+    public void validarPodeAprovarOrcamento() {
+        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "O orçamento só pode ser aprovado quando a OS está AGUARDANDO_APROVACAO. Status atual: " + status
+            );
+        }
+    }
+
+    public void rejeitarOrcamento() {
+        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "O orçamento só pode ser rejeitado quando a OS está AGUARDANDO_APROVACAO. Status atual: " + status
+            );
+        }
+        this.status = StatusOrdemServico.REJEITADA;
+    }
+
     public OrdemServico(Veiculo veiculo) {
         this.veiculo = Objects.requireNonNull(veiculo, "Informe o veículo.");
         this.cliente = Objects.requireNonNull(veiculo.getCliente(), "O veículo precisa ter um cliente.");

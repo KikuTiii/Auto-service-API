@@ -1,6 +1,7 @@
 package com.example.autoserviceapi.domain;
 
 import com.example.autoserviceapi.domain.enums.TipoPecaInsumo;
+import com.example.autoserviceapi.exception.MovimentacaoEstoqueException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -66,5 +67,19 @@ public class PecaInsumo {
 
     public void setQuantidadeEstoque(Integer quantidadeEstoque) {
         this.quantidadeEstoque = quantidadeEstoque;
+    }
+
+    public void registrarSaida(int quantidade) {
+        validarSaida(quantidade);
+        this.quantidadeEstoque -= quantidade;
+    }
+
+    public void validarSaida(int quantidade) {
+        if (quantidade <= 0) {
+            throw new MovimentacaoEstoqueException("A quantidade de saída deve ser maior que zero.");
+        }
+        if (quantidade > quantidadeEstoque) {
+            throw new MovimentacaoEstoqueException("Saldo insuficiente para registrar a saída.");
+        }
     }
 }

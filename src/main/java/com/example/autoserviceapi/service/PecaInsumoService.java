@@ -102,12 +102,7 @@ public class PecaInsumoService {
     @Transactional
     public PecaInsumoResponse registrarSaida(Long id, int quantidade) {
         PecaInsumo item = buscarParaAlteracao(id);
-        int saldo = item.getQuantidadeEstoque();
-        if (quantidade > saldo) {
-            throw new MovimentacaoEstoqueException("Saldo insuficiente para registrar a saída.");
-        }
-
-        item.setQuantidadeEstoque(saldo - quantidade);
+        item.registrarSaida(quantidade);
         return PecaInsumoResponse.fromEntity(item);
     }
 
