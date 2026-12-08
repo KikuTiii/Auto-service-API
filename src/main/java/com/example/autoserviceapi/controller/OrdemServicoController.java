@@ -31,6 +31,21 @@ public class OrdemServicoController {
         return ordemServicoService.iniciarDiagnostico(id);
     }
 
+    @PostMapping("/{id}/diagnostico/concluir")
+    public OrdemServicoResponse concluirDiagnostico(@PathVariable Long id) {
+        return ordemServicoService.concluirDiagnostico(id);
+    }
+
+    @PostMapping("/{id}/orcamento/aprovar")
+    public OrdemServicoResponse aprovarOrcamento(@PathVariable Long id) {
+        return ordemServicoService.aprovarOrcamento(id);
+    }
+
+    @PostMapping("/{id}/orcamento/rejeitar")
+    public OrdemServicoResponse rejeitarOrcamento(@PathVariable Long id) {
+        return ordemServicoService.rejeitarOrcamento(id);
+    }
+
     @PostMapping("/{id}/pecas-insumos")
     public OrdemServicoResponse adicionarPeca(
             @PathVariable Long id,

@@ -22,6 +22,9 @@ import com.example.autoserviceapi.repository.OrdemServicoRepository;
 import com.example.autoserviceapi.repository.ServicoRepository;
 import com.example.autoserviceapi.repository.VeiculoRepository;
 import com.example.autoserviceapi.repository.PecaInsumoRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +37,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class OrdemServicoService {
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final ClienteService clienteService;
     private final VeiculoRepository veiculoRepository;
@@ -92,6 +98,49 @@ public class OrdemServicoService {
     }
 
     @Transactional
+    public OrdemServicoResponse concluirDiagnostico(Long id) {
+        OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.concluirDiagnostico();
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
+    public OrdemServicoResponse aprovarOrcamento(Long id) {
+        OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.validarPodeAprovarOrcamento();
+
+        List<ItemPecaOs> itensPeca = itemPecaOsRepository.buscarPorOrdens(List.of(id)).stream()
+                .sorted((a, b) -> a.getPecaInsumo().getId().compareTo(b.getPecaInsumo().getId()))
+                .toList();
+
+        List<PecaInsumo> pecasBloqueadas = itensPeca.stream()
+                .map(item -> pecaInsumoRepository.findOneById(item.getPecaInsumo().getId())
+                        .map(peca -> {
+                            entityManager.refresh(peca, LockModeType.PESSIMISTIC_WRITE);
+                            return peca;
+                        })
+                        .orElseThrow(() -> new PecaInsumoNaoEncontradoException(item.getPecaInsumo().getId())))
+                .toList();
+
+        for (int i = 0; i < itensPeca.size(); i++) {
+            pecasBloqueadas.get(i).validarSaida(itensPeca.get(i).getQuantidade());
+        }
+        for (int i = 0; i < itensPeca.size(); i++) {
+            pecasBloqueadas.get(i).registrarSaida(itensPeca.get(i).getQuantidade());
+        }
+        ordem.aprovarOrcamento();
+
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
+    public OrdemServicoResponse rejeitarOrcamento(Long id) {
+        OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.rejeitarOrcamento();
+        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+    }
+
+    @Transactional
     public OrdemServicoResponse adicionarPeca(Long ordemId, AdicionarPecaOrdemServicoRequest request) {
         OrdemServico ordem = ordemServicoRepository.findOneById(ordemId)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(ordemId));
@@ -140,6 +189,11 @@ public class OrdemServicoService {
     private OrdemServicoResponse resposta(OrdemServico ordem, List<ItemServicoOs> itensServico) {
         List<ItemPecaOs> itensPeca = itemPecaOsRepository.buscarPorOrdens(List.of(ordem.getId()));
         return OrdemServicoResponse.fromEntity(ordem, itensServico, itensPeca);
+    }
+
+    private OrdemServico buscarOrdemParaAlteracao(Long id) {
+        return ordemServicoRepository.findOneById(id)
+                .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
     }
 
     private List<Servico> buscarServicos(List<Long> ids) {
