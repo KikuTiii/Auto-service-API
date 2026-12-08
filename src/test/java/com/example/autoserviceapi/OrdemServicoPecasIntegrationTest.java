@@ -121,4 +121,95 @@ class OrdemServicoPecasIntegrationTest {
                         .content("{\"pecaInsumoId\":9223372036854775807,\"quantidade\":1}"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @Transactional
+    @WithMockUser
+    void aprovacaoBaixaEstoqueUmaVezERejeicaoNaoBaixa() throws Exception {
+        Cliente cliente = criarCliente();
+        Veiculo veiculo = criarVeiculo(cliente, "TST1A02");
+        PecaInsumo peca = criarPeca("Filtro aprovação", 8);
+
+        OrdemServico ordemAprovada = ordemServicoRepository.save(new OrdemServico(veiculo));
+        iniciarDiagnosticoEAdicionarPeca(ordemAprovada.getId(), peca.getId(), 3);
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemAprovada.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(StatusOrdemServico.AGUARDANDO_APROVACAO.name()));
+
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(StatusOrdemServico.EM_EXECUCAO.name()));
+        assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
+
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+        assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
+
+        OrdemServico ordemRejeitada = ordemServicoRepository.save(new OrdemServico(veiculo));
+        iniciarDiagnosticoEAdicionarPeca(ordemRejeitada.getId(), peca.getId(), 2);
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemRejeitada.getId()).with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(StatusOrdemServico.REJEITADA.name()));
+        assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
+    }
+
+    @Test
+    @Transactional
+    @WithMockUser
+    void aprovacaoComEstoqueInsuficienteRetornaConflitoESemAlterarStatus() throws Exception {
+        Cliente cliente = criarCliente();
+        Veiculo veiculo = criarVeiculo(cliente, "TST1A03");
+        PecaInsumo peca = criarPeca("Filtro sem saldo", 1);
+        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
+
+        iniciarDiagnosticoEAdicionarPeca(ordem.getId(), peca.getId(), 2);
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId()).with(csrf()))
+                .andExpect(status().isConflict());
+
+        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO,
+                ordemServicoRepository.findById(ordem.getId()).orElseThrow().getStatus());
+        assertEquals(1, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
+    }
+
+    private void iniciarDiagnosticoEAdicionarPeca(Long ordemId, Long pecaId, int quantidade) throws Exception {
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico", ordemId).with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/ordens-servico/{id}/pecas-insumos", ordemId)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pecaInsumoId\":" + pecaId + ",\"quantidade\":" + quantidade + "}"))
+                .andExpect(status().isOk());
+    }
+
+    private Cliente criarCliente() {
+        Cliente cliente = new Cliente();
+        cliente.setNome("Cliente teste decisão");
+        cliente.setTipoDocumento(TipoDocumento.CPF);
+        cliente.setDocumento(String.format("%011d", Math.abs(System.nanoTime() % 100_000_000_000L)));
+        return clienteRepository.save(cliente);
+    }
+
+    private Veiculo criarVeiculo(Cliente cliente, String placa) {
+        Veiculo veiculo = new Veiculo();
+        veiculo.setCliente(cliente);
+        veiculo.setPlaca(placa);
+        veiculo.setMarca("Teste");
+        veiculo.setModelo("Modelo");
+        veiculo.setAno(2024);
+        return veiculoRepository.save(veiculo);
+    }
+
+    private PecaInsumo criarPeca(String nome, int estoque) {
+        PecaInsumo peca = new PecaInsumo();
+        peca.setNome(nome);
+        peca.setTipo(TipoPecaInsumo.PECA);
+        peca.setPrecoAtual(new BigDecimal("25.50"));
+        peca.setQuantidadeEstoque(estoque);
+        return pecaInsumoRepository.save(peca);
+    }
 }
