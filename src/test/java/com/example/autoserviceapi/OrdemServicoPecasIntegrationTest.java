@@ -127,6 +127,7 @@ class OrdemServicoPecasIntegrationTest {
     @WithMockUser
     void aprovacaoBaixaEstoqueUmaVezERejeicaoNaoBaixa() throws Exception {
         Cliente cliente = criarCliente();
+        Cliente outroCliente = criarCliente("11144477735");
         Veiculo veiculo = criarVeiculo(cliente, "TST1A02");
         PecaInsumo peca = criarPeca("Filtro aprovação", 8);
 
@@ -136,12 +137,17 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.AGUARDANDO_APROVACAO.name()));
 
-        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId()).with(csrf()))
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.EM_EXECUCAO.name()));
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
-        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId()).with(csrf()))
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isConflict());
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
@@ -149,10 +155,24 @@ class OrdemServicoPecasIntegrationTest {
         iniciarDiagnosticoEAdicionarPeca(ordemRejeitada.getId(), peca.getId(), 2);
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemRejeitada.getId()).with(csrf()))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId()).with(csrf()))
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.REJEITADA.name()));
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
+
+        OrdemServico ordemComDocumentoDesconhecido = ordemServicoRepository.save(new OrdemServico(veiculo));
+        iniciarDiagnosticoEAdicionarPeca(ordemComDocumentoDesconhecido.getId(), peca.getId(), 1);
+        mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemComDocumentoDesconhecido.getId())
+                        .with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemComDocumentoDesconhecido.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(decisao(cliente, "12345678909")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -168,7 +188,8 @@ class OrdemServicoPecasIntegrationTest {
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId()).with(csrf()))
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isConflict());
 
         assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO,
@@ -193,7 +214,8 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId()).with(csrf()))
+        mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId())
+                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inicioExecucao").isNotEmpty());
 
@@ -226,11 +248,24 @@ class OrdemServicoPecasIntegrationTest {
     }
 
     private Cliente criarCliente() {
+        return criarCliente("52998224725");
+    }
+
+    private Cliente criarCliente(String documento) {
         Cliente cliente = new Cliente();
         cliente.setNome("Cliente teste decisão");
         cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento(String.format("%011d", Math.abs(System.nanoTime() % 100_000_000_000L)));
+        cliente.setDocumento(documento);
         return clienteRepository.save(cliente);
+    }
+
+    private String decisao(Cliente cliente) {
+        return decisao(cliente, cliente.getDocumento());
+    }
+
+    private String decisao(Cliente cliente, String documento) {
+        return "{\"tipoDocumento\":\"" + cliente.getTipoDocumento().name()
+                + "\",\"documento\":\"" + documento + "\"}";
     }
 
     private Veiculo criarVeiculo(Cliente cliente, String placa) {
