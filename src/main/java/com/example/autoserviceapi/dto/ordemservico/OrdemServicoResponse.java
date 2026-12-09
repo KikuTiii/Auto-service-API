@@ -15,6 +15,9 @@ public record OrdemServicoResponse(
         Long veiculoId,
         StatusOrdemServico status,
         Instant dataSolicitacao,
+        Instant inicioExecucao,
+        Instant fimExecucao,
+        Instant dataEntrega,
         BigDecimal valorTotal,
         List<ItemServicoResponse> servicos,
         List<ItemPecaResponse> pecasInsumos
@@ -37,6 +40,9 @@ public record OrdemServicoResponse(
                 ordem.getVeiculo().getId(),
                 ordem.getStatus(),
                 ordem.getDataSolicitacao(),
+                ordem.getInicioExecucao(),
+                ordem.getFimExecucao(),
+                ordem.getDataEntrega(),
                 valorServicos.add(valorPecas),
                 itens.stream()
                         .map(item -> new ItemServicoResponse(

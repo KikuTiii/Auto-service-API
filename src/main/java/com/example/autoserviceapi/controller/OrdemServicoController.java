@@ -2,6 +2,7 @@ package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
@@ -29,6 +30,37 @@ public class OrdemServicoController {
     @PostMapping("/{id}/diagnostico")
     public OrdemServicoResponse iniciarDiagnostico(@PathVariable Long id) {
         return ordemServicoService.iniciarDiagnostico(id);
+    }
+
+    @PostMapping("/{id}/diagnostico/concluir")
+    public OrdemServicoResponse concluirDiagnostico(@PathVariable Long id) {
+        return ordemServicoService.concluirDiagnostico(id);
+    }
+
+    @PostMapping("/{id}/orcamento/aprovar")
+    public OrdemServicoResponse aprovarOrcamento(
+            @PathVariable Long id,
+            @Valid @RequestBody DecisaoOrcamentoRequest request
+    ) {
+        return ordemServicoService.aprovarOrcamento(id, request);
+    }
+
+    @PostMapping("/{id}/orcamento/rejeitar")
+    public OrdemServicoResponse rejeitarOrcamento(
+            @PathVariable Long id,
+            @Valid @RequestBody DecisaoOrcamentoRequest request
+    ) {
+        return ordemServicoService.rejeitarOrcamento(id, request);
+    }
+
+    @PostMapping("/{id}/finalizar")
+    public OrdemServicoResponse finalizarExecucao(@PathVariable Long id) {
+        return ordemServicoService.finalizarExecucao(id);
+    }
+
+    @PostMapping("/{id}/entregar")
+    public OrdemServicoResponse registrarEntrega(@PathVariable Long id) {
+        return ordemServicoService.registrarEntrega(id);
     }
 
     @PostMapping("/{id}/pecas-insumos")
