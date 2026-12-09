@@ -9,8 +9,11 @@ import com.example.autoserviceapi.domain.Servico;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
+import com.example.autoserviceapi.exception.ClienteNaoAutorizadoException;
+import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
 import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
 import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
@@ -105,8 +108,9 @@ public class OrdemServicoService {
     }
 
     @Transactional
-    public OrdemServicoResponse aprovarOrcamento(Long id) {
+    public OrdemServicoResponse aprovarOrcamento(Long id, DecisaoOrcamentoRequest request) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        validarTitularidade(ordem, request);
         ordem.validarPodeAprovarOrcamento();
 
         List<ItemPecaOs> itensPeca = itemPecaOsRepository.buscarPorOrdens(List.of(id)).stream()
@@ -134,8 +138,9 @@ public class OrdemServicoService {
     }
 
     @Transactional
-    public OrdemServicoResponse rejeitarOrcamento(Long id) {
+    public OrdemServicoResponse rejeitarOrcamento(Long id, DecisaoOrcamentoRequest request) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        validarTitularidade(ordem, request);
         ordem.rejeitarOrcamento();
         return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
     }
@@ -208,6 +213,20 @@ public class OrdemServicoService {
     private OrdemServico buscarOrdemParaAlteracao(Long id) {
         return ordemServicoRepository.findOneById(id)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
+    }
+
+    private void validarTitularidade(OrdemServico ordem, DecisaoOrcamentoRequest request) {
+        Cliente clienteInformado;
+        try {
+            clienteInformado = clienteService.buscarAtivoPorDocumentoParaAlteracao(
+                    request.tipoDocumento(), request.documento());
+        } catch (ClienteNaoEncontradoException erro) {
+            throw new ClienteNaoAutorizadoException();
+        }
+
+        if (!ordem.getCliente().getId().equals(clienteInformado.getId())) {
+            throw new ClienteNaoAutorizadoException();
+        }
     }
 
     private List<Servico> buscarServicos(List<Long> ids) {

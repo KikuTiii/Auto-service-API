@@ -31,6 +31,11 @@ public class OrdemServicoExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
     }
 
+    @ExceptionHandler(ClienteNaoAutorizadoException.class)
+    public ProblemDetail clienteNaoAutorizado(ClienteNaoAutorizadoException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, erro.getMessage());
+    }
+
     @ExceptionHandler(MovimentacaoEstoqueException.class)
     public ProblemDetail estoqueInsuficiente(MovimentacaoEstoqueException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());

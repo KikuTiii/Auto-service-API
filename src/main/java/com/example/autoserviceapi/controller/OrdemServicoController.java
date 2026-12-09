@@ -2,6 +2,7 @@ package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
+import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
@@ -37,13 +38,19 @@ public class OrdemServicoController {
     }
 
     @PostMapping("/{id}/orcamento/aprovar")
-    public OrdemServicoResponse aprovarOrcamento(@PathVariable Long id) {
-        return ordemServicoService.aprovarOrcamento(id);
+    public OrdemServicoResponse aprovarOrcamento(
+            @PathVariable Long id,
+            @Valid @RequestBody DecisaoOrcamentoRequest request
+    ) {
+        return ordemServicoService.aprovarOrcamento(id, request);
     }
 
     @PostMapping("/{id}/orcamento/rejeitar")
-    public OrdemServicoResponse rejeitarOrcamento(@PathVariable Long id) {
-        return ordemServicoService.rejeitarOrcamento(id);
+    public OrdemServicoResponse rejeitarOrcamento(
+            @PathVariable Long id,
+            @Valid @RequestBody DecisaoOrcamentoRequest request
+    ) {
+        return ordemServicoService.rejeitarOrcamento(id, request);
     }
 
     @PostMapping("/{id}/finalizar")
