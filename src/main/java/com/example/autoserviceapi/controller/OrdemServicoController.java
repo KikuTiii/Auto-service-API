@@ -83,6 +83,7 @@ public class OrdemServicoController {
     }
 
     private Long clienteId(Jwt jwt) {
+        if (jwt == null) return null;
         Object value = jwt.getClaims().get("clienteId");
         return value instanceof Number number ? number.longValue() : null;
     }
