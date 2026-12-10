@@ -4,6 +4,7 @@ import com.example.autoserviceapi.domain.Servico;
 import com.example.autoserviceapi.dto.servico.AtualizarServicoRequest;
 import com.example.autoserviceapi.dto.servico.CriarServicoRequest;
 import com.example.autoserviceapi.dto.servico.ServicoResponse;
+import com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.ServicoVinculadoAOrdemException;
 import com.example.autoserviceapi.repository.ServicoRepository;
@@ -25,6 +26,11 @@ public class ServicoService {
     public ServicoService(ServicoRepository servicoRepository, ItemServicoOsRepository itemServicoOsRepository) {
         this.servicoRepository = servicoRepository;
         this.itemServicoOsRepository = itemServicoOsRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TempoMedioServicoResponse> consultarTemposMedios() {
+        return itemServicoOsRepository.consultarTemposMedios();
     }
 
     public ServicoResponse cadastrar(CriarServicoRequest request) {

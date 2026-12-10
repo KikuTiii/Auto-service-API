@@ -3,6 +3,8 @@ package com.example.autoserviceapi;
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.OrdemServico;
 import com.example.autoserviceapi.domain.PecaInsumo;
+import com.example.autoserviceapi.domain.Servico;
+import com.example.autoserviceapi.domain.ItemServicoOs;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
@@ -10,6 +12,8 @@ import com.example.autoserviceapi.domain.enums.TipoPecaInsumo;
 import com.example.autoserviceapi.repository.ClienteRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
 import com.example.autoserviceapi.repository.PecaInsumoRepository;
+import com.example.autoserviceapi.repository.ServicoRepository;
+import com.example.autoserviceapi.repository.ItemServicoOsRepository;
 import com.example.autoserviceapi.repository.VeiculoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +51,12 @@ class OrdemServicoPecasIntegrationTest {
 
     @Autowired
     private PecaInsumoRepository pecaInsumoRepository;
+
+    @Autowired
+    private ServicoRepository servicoRepository;
+
+    @Autowired
+    private ItemServicoOsRepository itemServicoOsRepository;
 
     @Autowired
     private MockMvc mockMvc;
@@ -213,8 +223,13 @@ class OrdemServicoPecasIntegrationTest {
         Cliente cliente = criarCliente();
         Veiculo veiculo = criarVeiculo(cliente, "TST1A04");
         OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
+        Servico servico = new Servico();
+        servico.setNome("Serviço teste ciclo");
+        servico.setPrecoAtual(new BigDecimal("75.00"));
+        servico = servicoRepository.save(servico);
+        ItemServicoOs itemServico = itemServicoOsRepository.save(new ItemServicoOs(ordem, servico));
 
-        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+        mockMvc.perform(finalizar(ordem.getId(), itemServico.getId()))
                 .andExpect(status().isConflict());
         mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
                 .andExpect(status().isConflict());
@@ -232,11 +247,12 @@ class OrdemServicoPecasIntegrationTest {
         mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+        mockMvc.perform(finalizar(ordem.getId(), itemServico.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.FINALIZADA.name()))
-                .andExpect(jsonPath("$.fimExecucao").isNotEmpty());
-        mockMvc.perform(post("/ordens-servico/{id}/finalizar", ordem.getId()).with(csrf()))
+                .andExpect(jsonPath("$.fimExecucao").isNotEmpty())
+                .andExpect(jsonPath("$.servicos[0].duracaoExecucaoMinutos").value(30));
+        mockMvc.perform(finalizar(ordem.getId(), itemServico.getId()))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(post("/ordens-servico/{id}/entregar", ordem.getId()).with(csrf()))
@@ -283,6 +299,16 @@ class OrdemServicoPecasIntegrationTest {
                 .jwt(jwt -> jwt.subject("cliente-" + clienteId).claim("clienteId", clienteId)
                         .claim("roles", java.util.List.of("CLIENTE")))
                 .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"));
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder finalizar(
+            Long ordemId, Long itemServicoId
+    ) {
+        return post("/ordens-servico/{id}/finalizar", ordemId)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"servicos\":[{\"itemServicoId\":" + itemServicoId
+                        + ",\"duracaoMinutos\":30}]}");
     }
 
     private Veiculo criarVeiculo(Cliente cliente, String placa) {

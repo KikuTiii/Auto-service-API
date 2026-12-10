@@ -10,6 +10,7 @@ import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
+import com.example.autoserviceapi.dto.ordemservico.FinalizarExecucaoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
 import com.example.autoserviceapi.exception.ClienteNaoAutorizadoException;
@@ -146,10 +147,24 @@ public class OrdemServicoService {
     }
 
     @Transactional
-    public OrdemServicoResponse finalizarExecucao(Long id) {
+    public OrdemServicoResponse finalizarExecucao(Long id, FinalizarExecucaoRequest request) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
+        ordem.validarPodeFinalizarExecucao();
+        List<ItemServicoOs> itensServico = itemServicoOsRepository.buscarPorOrdens(List.of(id));
+        List<Long> idsInformados = request.servicos().stream()
+                .map(FinalizarExecucaoRequest.DuracaoServicoRequest::itemServicoId).toList();
+        List<Long> idsDaOrdem = itensServico.stream().map(ItemServicoOs::getId).toList();
+        if (idsInformados.size() != new HashSet<>(idsInformados).size()
+                || !new HashSet<>(idsInformados).equals(new HashSet<>(idsDaOrdem))) {
+            throw new TransicaoOrdemServicoInvalidaException(
+                    "Informe exatamente uma duração para cada serviço desta OS.");
+        }
+        Map<Long, Integer> duracoesPorItem = request.servicos().stream().collect(Collectors.toMap(
+                FinalizarExecucaoRequest.DuracaoServicoRequest::itemServicoId,
+                FinalizarExecucaoRequest.DuracaoServicoRequest::duracaoMinutos));
+        itensServico.forEach(item -> item.registrarDuracaoExecucao(duracoesPorItem.get(item.getId())));
         ordem.finalizarExecucao();
-        return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
+        return resposta(ordem, itensServico);
     }
 
     @Transactional

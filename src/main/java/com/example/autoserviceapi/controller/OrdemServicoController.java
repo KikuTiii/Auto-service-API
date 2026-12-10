@@ -3,6 +3,7 @@ package com.example.autoserviceapi.controller;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
+import com.example.autoserviceapi.dto.ordemservico.FinalizarExecucaoRequest;
 import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import java.util.List;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("/ordens-servico")
@@ -59,8 +61,13 @@ public class OrdemServicoController {
     }
 
     @PostMapping("/{id}/finalizar")
-    public OrdemServicoResponse finalizarExecucao(@PathVariable Long id) {
-        return ordemServicoService.finalizarExecucao(id);
+    @Operation(summary = "Finalizar a execução da OS",
+            description = "Informe uma duração, em minutos, para cada item de serviço da ordem. Essa informação alimenta o relatório de tempos médios.")
+    public OrdemServicoResponse finalizarExecucao(
+            @PathVariable Long id,
+            @Valid @RequestBody FinalizarExecucaoRequest request
+    ) {
+        return ordemServicoService.finalizarExecucao(id, request);
     }
 
     @PostMapping("/{id}/entregar")
