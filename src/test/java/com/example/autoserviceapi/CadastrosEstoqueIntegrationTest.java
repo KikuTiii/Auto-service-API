@@ -1,0 +1,130 @@
+package com.example.autoserviceapi;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(properties = "app.security.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+@AutoConfigureMockMvc
+class CadastrosEstoqueIntegrationTest {
+    @Autowired private MockMvc mockMvc;
+
+    @Test
+    @Transactional
+    @WithMockUser(roles = "ADMIN")
+    void cadastraClienteVeiculoServicoEAbreOsComValorDoCatalogo() throws Exception {
+        String clienteJson = mockMvc.perform(post("/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Cliente fluxo","tipoDocumento":"CPF","documento":"52998224725"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipoDocumento").value("CPF"))
+                .andReturn().getResponse().getContentAsString();
+        Number clienteId = JsonPath.read(clienteJson, "$.clienteId");
+
+        mockMvc.perform(get("/clientes/{id}", clienteId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Cliente fluxo"));
+        mockMvc.perform(patch("/clientes/{id}", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Cliente atualizado\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Cliente atualizado"));
+
+        String veiculoJson = mockMvc.perform(post("/veiculos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"clienteId":%d,"placa":"abc-1234","marca":"Fiat","modelo":"Uno","ano":2018}
+                                """.formatted(clienteId.longValue())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.placa").value("ABC1234"))
+                .andReturn().getResponse().getContentAsString();
+        Number veiculoId = JsonPath.read(veiculoJson, "$.veiculoId");
+
+        String servicoJson = mockMvc.perform(post("/servicos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Troca de óleo\",\"precoAtual\":120.50}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Number servicoId = JsonPath.read(servicoJson, "$.servicoId");
+
+        mockMvc.perform(put("/servicos/{id}", servicoId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Troca de óleo e filtro\",\"precoAtual\":145.75}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.precoAtual").value(145.75));
+
+        mockMvc.perform(post("/ordens-servico")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"tipoDocumento":"CPF","documento":"52998224725","veiculoId":%d,"servicoIds":[%d]}
+                                """.formatted(veiculoId.longValue(), servicoId.longValue())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("RECEBIDA"))
+                .andExpect(jsonPath("$.servicos.length()").value(1))
+                .andExpect(jsonPath("$.servicos[0].precoUnitarioAplicado").value(145.75))
+                .andExpect(jsonPath("$.valorTotal").value(145.75));
+
+        mockMvc.perform(delete("/servicos/{id}", servicoId))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(delete("/clientes/{id}", clienteId))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/clientes/{id}", clienteId))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    @WithMockUser(roles = "ADMIN")
+    void estoquePermiteEntradaESaidaMasImpedeSaldoNegativoEODelecaoComSaldo() throws Exception {
+        String pecaJson = mockMvc.perform(post("/pecas-insumos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Filtro teste estoque","tipo":"PECA","precoAtual":32.40}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(0))
+                .andReturn().getResponse().getContentAsString();
+        Number pecaId = JsonPath.read(pecaJson, "$.pecaInsumoId");
+
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/entradas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(5));
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/saidas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(2));
+
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/saidas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":3}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(delete("/pecas-insumos/{id}", pecaId))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/saidas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantidadeEstoque").value(0));
+        mockMvc.perform(delete("/pecas-insumos/{id}", pecaId))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/pecas-insumos/{id}", pecaId))
+                .andExpect(status().isNotFound());
+    }
+}
