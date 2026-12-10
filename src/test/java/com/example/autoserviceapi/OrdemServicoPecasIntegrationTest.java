@@ -19,6 +19,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.math.BigDecimal;
 
@@ -29,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.security.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 @AutoConfigureMockMvc
 class OrdemServicoPecasIntegrationTest {
 
@@ -50,7 +53,7 @@ class OrdemServicoPecasIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void endpointAdicionaPecaSomenteDuranteDiagnosticoSemBaixarEstoque() throws Exception {
         Cliente cliente = new Cliente();
         cliente.setNome("Cliente teste OS");
@@ -124,7 +127,7 @@ class OrdemServicoPecasIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void aprovacaoBaixaEstoqueUmaVezERejeicaoNaoBaixa() throws Exception {
         Cliente cliente = criarCliente();
         Cliente outroCliente = criarCliente("11144477735");
@@ -138,16 +141,19 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.AGUARDANDO_APROVACAO.name()));
 
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
+                        .with(csrf()).with(jwtCliente(outroCliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
+                        .with(csrf()).with(jwtCliente(cliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.EM_EXECUCAO.name()));
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemAprovada.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
+                        .with(csrf()).with(jwtCliente(cliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isConflict());
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
@@ -156,10 +162,12 @@ class OrdemServicoPecasIntegrationTest {
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemRejeitada.getId()).with(csrf()))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
+                        .with(csrf()).with(jwtCliente(outroCliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(outroCliente)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/rejeitar", ordemRejeitada.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
+                        .with(csrf()).with(jwtCliente(cliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.REJEITADA.name()));
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
@@ -170,14 +178,14 @@ class OrdemServicoPecasIntegrationTest {
                         .with(csrf()))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordemComDocumentoDesconhecido.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .with(csrf()).with(jwtCliente(outroCliente.getId())).contentType(MediaType.APPLICATION_JSON)
                         .content(decisao(cliente, "12345678909")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @Transactional
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void aprovacaoComEstoqueInsuficienteRetornaConflitoESemAlterarStatus() throws Exception {
         Cliente cliente = criarCliente();
         Veiculo veiculo = criarVeiculo(cliente, "TST1A03");
@@ -189,7 +197,8 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
+                        .with(csrf()).with(jwtCliente(cliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isConflict());
 
         assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO,
@@ -199,7 +208,7 @@ class OrdemServicoPecasIntegrationTest {
 
     @Test
     @Transactional
-    @WithMockUser
+    @WithMockUser(roles = "ADMIN")
     void finalizaExecucaoEEntregaSomenteNaOrdemPermitida() throws Exception {
         Cliente cliente = criarCliente();
         Veiculo veiculo = criarVeiculo(cliente, "TST1A04");
@@ -215,7 +224,8 @@ class OrdemServicoPecasIntegrationTest {
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/ordens-servico/{id}/orcamento/aprovar", ordem.getId())
-                        .with(csrf()).contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
+                        .with(csrf()).with(jwtCliente(cliente.getId()))
+                        .contentType(MediaType.APPLICATION_JSON).content(decisao(cliente)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inicioExecucao").isNotEmpty());
 
@@ -266,6 +276,13 @@ class OrdemServicoPecasIntegrationTest {
     private String decisao(Cliente cliente, String documento) {
         return "{\"tipoDocumento\":\"" + cliente.getTipoDocumento().name()
                 + "\",\"documento\":\"" + documento + "\"}";
+    }
+
+    private RequestPostProcessor jwtCliente(Long clienteId) {
+        return SecurityMockMvcRequestPostProcessors.jwt()
+                .jwt(jwt -> jwt.subject("cliente-" + clienteId).claim("clienteId", clienteId)
+                        .claim("roles", java.util.List.of("CLIENTE")))
+                .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"));
     }
 
     private Veiculo criarVeiculo(Cliente cliente, String placa) {

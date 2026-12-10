@@ -2,12 +2,13 @@ package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
-import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
 
@@ -40,17 +41,17 @@ public class OrdemServicoController {
     @PostMapping("/{id}/orcamento/aprovar")
     public OrdemServicoResponse aprovarOrcamento(
             @PathVariable Long id,
-            @Valid @RequestBody DecisaoOrcamentoRequest request
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        return ordemServicoService.aprovarOrcamento(id, request);
+        return ordemServicoService.aprovarOrcamento(id, clienteId(jwt));
     }
 
     @PostMapping("/{id}/orcamento/rejeitar")
     public OrdemServicoResponse rejeitarOrcamento(
             @PathVariable Long id,
-            @Valid @RequestBody DecisaoOrcamentoRequest request
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        return ordemServicoService.rejeitarOrcamento(id, request);
+        return ordemServicoService.rejeitarOrcamento(id, clienteId(jwt));
     }
 
     @PostMapping("/{id}/finalizar")
@@ -72,12 +73,17 @@ public class OrdemServicoController {
     }
 
     @GetMapping
-    public List<OrdemServicoResponse> listar() {
-        return ordemServicoService.listar();
+    public List<OrdemServicoResponse> listar(@AuthenticationPrincipal Jwt jwt) {
+        return ordemServicoService.listar(clienteId(jwt));
     }
 
     @GetMapping("/{id}")
-    public OrdemServicoResponse buscarPorId(@PathVariable Long id) {
-        return ordemServicoService.buscarPorId(id);
+    public OrdemServicoResponse buscarPorId(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return ordemServicoService.buscarPorId(id, clienteId(jwt));
+    }
+
+    private Long clienteId(Jwt jwt) {
+        Object value = jwt.getClaims().get("clienteId");
+        return value instanceof Number number ? number.longValue() : null;
     }
 }
