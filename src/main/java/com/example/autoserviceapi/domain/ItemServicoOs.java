@@ -25,6 +25,9 @@ public class ItemServicoOs {
     @Column(name = "preco_unitario_aplicado", nullable = false, precision = 12, scale = 2)
     private BigDecimal precoUnitarioAplicado;
 
+    @Column(name = "duracao_execucao_minutos")
+    private Integer duracaoExecucaoMinutos;
+
     protected ItemServicoOs() {
     }
 
@@ -48,5 +51,15 @@ public class ItemServicoOs {
 
     public BigDecimal getPrecoUnitarioAplicado() {
         return precoUnitarioAplicado;
+    }
+
+    public Integer getDuracaoExecucaoMinutos() {
+        return duracaoExecucaoMinutos;
+    }
+
+    public void registrarDuracaoExecucao(int duracaoMinutos) {
+        if (duracaoMinutos <= 0) throw new IllegalArgumentException("A duração deve ser maior que zero.");
+        if (duracaoExecucaoMinutos != null) throw new IllegalStateException("A duração já foi registrada.");
+        this.duracaoExecucaoMinutos = duracaoMinutos;
     }
 }

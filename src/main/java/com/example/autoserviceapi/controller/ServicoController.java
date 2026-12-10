@@ -3,6 +3,7 @@ package com.example.autoserviceapi.controller;
 import com.example.autoserviceapi.dto.servico.AtualizarServicoRequest;
 import com.example.autoserviceapi.dto.servico.CriarServicoRequest;
 import com.example.autoserviceapi.dto.servico.ServicoResponse;
+import com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse;
 import com.example.autoserviceapi.service.ServicoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("/servicos")
@@ -33,6 +35,13 @@ public class ServicoController {
     @GetMapping
     public List<ServicoResponse> listar() {
         return servicoService.listar();
+    }
+
+    @GetMapping("/tempos-medios")
+    @Operation(summary = "Consultar tempo médio de execução por serviço",
+            description = "Retorna a média em minutos e a quantidade de execuções finalizadas registradas para cada serviço.")
+    public List<TempoMedioServicoResponse> consultarTemposMedios() {
+        return servicoService.consultarTemposMedios();
     }
 
     @GetMapping("/{id}")

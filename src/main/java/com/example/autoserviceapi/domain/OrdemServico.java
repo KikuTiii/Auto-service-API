@@ -91,13 +91,17 @@ public class OrdemServico {
     }
 
     public void finalizarExecucao() {
+        validarPodeFinalizarExecucao();
+        this.status = StatusOrdemServico.FINALIZADA;
+        this.fimExecucao = Instant.now();
+    }
+
+    public void validarPodeFinalizarExecucao() {
         if (status != StatusOrdemServico.EM_EXECUCAO) {
             throw new TransicaoOrdemServicoInvalidaException(
                     "A execução só pode ser finalizada quando a OS está EM_EXECUCAO. Status atual: " + status
             );
         }
-        this.status = StatusOrdemServico.FINALIZADA;
-        this.fimExecucao = Instant.now();
     }
 
     public void registrarEntrega() {

@@ -48,7 +48,8 @@ public record OrdemServicoResponse(
                         .map(item -> new ItemServicoResponse(
                                 item.getServico().getId(),
                                 item.getServico().getNome(),
-                                item.getPrecoUnitarioAplicado()))
+                                item.getPrecoUnitarioAplicado(),
+                                item.getDuracaoExecucaoMinutos()))
                         .toList(),
                 itensPeca.stream()
                         .map(item -> new ItemPecaResponse(
@@ -61,7 +62,12 @@ public record OrdemServicoResponse(
         );
     }
 
-    public record ItemServicoResponse(Long servicoId, String nome, BigDecimal precoUnitarioAplicado) {
+    public record ItemServicoResponse(
+            Long servicoId,
+            String nome,
+            BigDecimal precoUnitarioAplicado,
+            Integer duracaoExecucaoMinutos
+    ) {
     }
 
     public record ItemPecaResponse(
