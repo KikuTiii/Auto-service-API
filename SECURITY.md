@@ -29,6 +29,19 @@ Não salve os valores reais no Git. O segredo JWT precisa ser o mesmo enquanto o
 
 As credenciais iniciais do cliente devem ser entregues fora da API por um canal seguro. O projeto ainda não tem e-mail, telefone, convite de uso único ou recuperação de senha.
 
+## Swagger/OpenAPI
+
+Com a aplicação em execução, abra `http://localhost:8080/swagger-ui.html`. A especificação OpenAPI em JSON fica em `http://localhost:8080/v3/api-docs`.
+
+Para testar uma rota protegida no Swagger UI:
+
+1. Execute `POST /auth/login` usando o usuário e a senha configurados.
+2. Copie o campo `accessToken` da resposta.
+3. Clique em **Authorize**, cole somente o token e confirme. A interface inclui o prefixo `Bearer` nas chamadas.
+4. Escolha uma rota autorizada ao papel da conta. O token de administrador acessa as rotas administrativas; o token do cliente acessa somente as próprias OS e decisões de orçamento.
+
+O endpoint de login é público. As operações administrativas e de OS documentadas exigem autenticação; Swagger UI e `/v3/api-docs` ficam públicos para facilitar o uso local.
+
 ## Regras implementadas
 
 - `ADMIN`: clientes, veículos, serviços, estoque e operações internas da OS.
@@ -39,4 +52,4 @@ As credenciais iniciais do cliente devem ser entregues fora da API por um canal 
 
 ## Limitações conhecidas
 
-Este fluxo é um MVP para estudo. A criação/entrega de contas de cliente depende de operação administrativa. Ainda faltam testes automatizados para login, expiração/assinatura inválida, papéis e isolamento entre clientes, além de rate limiting e processo de rotação de chaves.
+Este fluxo é um MVP para estudo. A criação/entrega de contas de cliente depende de operação administrativa. Há testes de integração para login, papéis, isolamento de OS, cadastros e estoque; ainda faltam cenários específicos para token expirado/assinatura inválida, além de rate limiting e processo de rotação de chaves.

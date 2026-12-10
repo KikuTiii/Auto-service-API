@@ -11,9 +11,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/ordens-servico")
+@Tag(name = "Ordens de serviço")
+@SecurityRequirement(name = "bearerAuth")
 public class OrdemServicoController {
 
     private final OrdemServicoService ordemServicoService;
