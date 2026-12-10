@@ -1,0 +1,12 @@
+.git
+.idea
+.vscode
+target
+build
+.env
+.env.*
+!.env.example
+application-local.properties
+src/test/http-client.private.env.json
+*.log
+*.pdf
