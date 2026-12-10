@@ -108,9 +108,9 @@ public class OrdemServicoService {
     }
 
     @Transactional
-    public OrdemServicoResponse aprovarOrcamento(Long id, DecisaoOrcamentoRequest request) {
+    public OrdemServicoResponse aprovarOrcamento(Long id, Long clienteId) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
-        validarTitularidade(ordem, request);
+        validarTitularidade(ordem, clienteId);
         ordem.validarPodeAprovarOrcamento();
 
         List<ItemPecaOs> itensPeca = itemPecaOsRepository.buscarPorOrdens(List.of(id)).stream()
@@ -138,9 +138,9 @@ public class OrdemServicoService {
     }
 
     @Transactional
-    public OrdemServicoResponse rejeitarOrcamento(Long id, DecisaoOrcamentoRequest request) {
+    public OrdemServicoResponse rejeitarOrcamento(Long id, Long clienteId) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
-        validarTitularidade(ordem, request);
+        validarTitularidade(ordem, clienteId);
         ordem.rejeitarOrcamento();
         return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
     }
@@ -178,15 +178,19 @@ public class OrdemServicoService {
     }
 
     @Transactional(readOnly = true)
-    public OrdemServicoResponse buscarPorId(Long id) {
+    public OrdemServicoResponse buscarPorId(Long id, Long clienteId) {
         OrdemServico ordem = ordemServicoRepository.findById(id)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
+        if (clienteId != null && !clienteId.equals(ordem.getCliente().getId()))
+            throw new ClienteNaoAutorizadoException();
         return resposta(ordem, itemServicoOsRepository.buscarPorOrdens(List.of(id)));
     }
 
     @Transactional(readOnly = true)
-    public List<OrdemServicoResponse> listar() {
+    public List<OrdemServicoResponse> listar(Long clienteId) {
         List<OrdemServico> ordens = ordemServicoRepository.findAll(Sort.by("id"));
+        if (clienteId != null) ordens = ordens.stream()
+                .filter(ordem -> clienteId.equals(ordem.getCliente().getId())).toList();
         if (ordens.isEmpty()) {
             return List.of();
         }
@@ -215,16 +219,8 @@ public class OrdemServicoService {
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
     }
 
-    private void validarTitularidade(OrdemServico ordem, DecisaoOrcamentoRequest request) {
-        Cliente clienteInformado;
-        try {
-            clienteInformado = clienteService.buscarAtivoPorDocumentoParaAlteracao(
-                    request.tipoDocumento(), request.documento());
-        } catch (ClienteNaoEncontradoException erro) {
-            throw new ClienteNaoAutorizadoException();
-        }
-
-        if (!ordem.getCliente().getId().equals(clienteInformado.getId())) {
+    private void validarTitularidade(OrdemServico ordem, Long clienteId) {
+        if (clienteId == null || !ordem.getCliente().getId().equals(clienteId)) {
             throw new ClienteNaoAutorizadoException();
         }
     }
