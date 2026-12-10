@@ -95,6 +95,16 @@ $env:JWT_SECRET_BASE64 = "cole-a-chave-base64-do-seu-env"
 
 No Linux/macOS, use `./mvnw test` e exporte as mesmas variáveis no shell.
 
+### Cobertura dos domínios críticos
+
+Com o PostgreSQL e as variáveis de teste configurados, execute:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+O JaCoCo gera o relatório HTML em `target/site/jacoco/index.html` e verifica cobertura de linhas mínima de 80% nos pacotes `domain`, `domain.enums` e `service`. O comando `test` executa os testes, mas o relatório e a verificação são executados na fase `verify`.
+
 ## Parar os serviços
 
 Para parar os containers mantendo os dados do PostgreSQL:
