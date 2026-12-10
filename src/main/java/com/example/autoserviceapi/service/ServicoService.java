@@ -7,6 +7,7 @@ import com.example.autoserviceapi.dto.servico.ServicoResponse;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.ServicoVinculadoAOrdemException;
 import com.example.autoserviceapi.repository.ServicoRepository;
+import com.example.autoserviceapi.repository.ItemServicoOsRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -19,9 +20,11 @@ import java.util.List;
 public class ServicoService {
 
     private final ServicoRepository servicoRepository;
+    private final ItemServicoOsRepository itemServicoOsRepository;
 
-    public ServicoService(ServicoRepository servicoRepository) {
+    public ServicoService(ServicoRepository servicoRepository, ItemServicoOsRepository itemServicoOsRepository) {
         this.servicoRepository = servicoRepository;
+        this.itemServicoOsRepository = itemServicoOsRepository;
     }
 
     public ServicoResponse cadastrar(CriarServicoRequest request) {
@@ -62,6 +65,10 @@ public class ServicoService {
     @Transactional
     public void deletar(Long id) {
         Servico servico = buscarParaAlteracao(id);
+
+        if (itemServicoOsRepository.existsByServico_Id(id)) {
+            throw new ServicoVinculadoAOrdemException(id, null);
+        }
 
         try {
             servicoRepository.delete(servico);
