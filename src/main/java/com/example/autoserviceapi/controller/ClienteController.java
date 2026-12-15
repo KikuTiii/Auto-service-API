@@ -3,6 +3,9 @@ package com.example.autoserviceapi.controller;
 import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
+import com.example.autoserviceapi.application.port.in.CadastrarClienteCommand;
+import com.example.autoserviceapi.application.port.in.CadastrarClienteUseCase;
+import com.example.autoserviceapi.application.port.in.ClienteCadastrado;
 import com.example.autoserviceapi.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -19,15 +22,24 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final CadastrarClienteUseCase cadastrarClienteUseCase;
 
-    public ClienteController(ClienteService clienteService) {
+    public ClienteController(ClienteService clienteService, CadastrarClienteUseCase cadastrarClienteUseCase) {
         this.clienteService = clienteService;
+        this.cadastrarClienteUseCase = cadastrarClienteUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public ClienteResponse cadastrar(@Valid @RequestBody CriarClienteRequest request){
-        return clienteService.cadastrar(request);
+    public ClienteResponse cadastrar(@Valid @RequestBody CriarClienteRequest request) {
+        CadastrarClienteCommand command = new CadastrarClienteCommand(
+                request.nome(),
+                request.tipoDocumento(),
+                request.documento()
+        );
+
+        ClienteCadastrado cliente = cadastrarClienteUseCase.cadastrar(command);
+        return new ClienteResponse(cliente.clienteId(), cliente.nome(), cliente.tipoDocumento());
     }
 
     @GetMapping("/{id}")
