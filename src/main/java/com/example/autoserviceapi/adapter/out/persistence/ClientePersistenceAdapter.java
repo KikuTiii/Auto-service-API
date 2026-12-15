@@ -17,6 +17,8 @@ public class ClienteCadastroPersistenceAdapter implements ClienteCadastroPort {
         this.clienteRepository = clienteRepository;
     }
 
+    public
+
     @Override
     public boolean existePorDocumento(String documento) {
         return clienteRepository.existsByDocumento(documento);
