@@ -6,6 +6,8 @@ import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
 import com.example.autoserviceapi.application.port.in.CadastrarClienteCommand;
 import com.example.autoserviceapi.application.port.in.CadastrarClienteUseCase;
 import com.example.autoserviceapi.application.port.in.ClienteCadastrado;
+import com.example.autoserviceapi.application.port.in.BuscarClientePorIdUseCase;
+import com.example.autoserviceapi.application.port.in.ClienteEncontrado;
 import com.example.autoserviceapi.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,10 +25,16 @@ public class ClienteController {
 
     private final ClienteService clienteService;
     private final CadastrarClienteUseCase cadastrarClienteUseCase;
+    private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
 
-    public ClienteController(ClienteService clienteService, CadastrarClienteUseCase cadastrarClienteUseCase) {
+    public ClienteController(
+            ClienteService clienteService,
+            CadastrarClienteUseCase cadastrarClienteUseCase,
+            BuscarClientePorIdUseCase buscarClientePorIdUseCase
+    ) {
         this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
+        this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -44,7 +52,8 @@ public class ClienteController {
 
     @GetMapping("/{id}")
     public ClienteResponse buscarPorId(@PathVariable Long id) {
-        return clienteService.buscarPorId(id);
+        ClienteEncontrado cliente = buscarClientePorIdUseCase.buscarClientePorId(id);
+        return new ClienteResponse(cliente.clienteId(), cliente.nome(), cliente.tipoDocumento());
     }
 
     @GetMapping
