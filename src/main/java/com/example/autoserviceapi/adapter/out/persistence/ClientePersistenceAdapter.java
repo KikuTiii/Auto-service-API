@@ -1,6 +1,7 @@
 package com.example.autoserviceapi.adapter.out.persistence;
 
 import com.example.autoserviceapi.application.port.out.ClienteCadastroPort;
+import com.example.autoserviceapi.application.port.out.BuscarClienteAtivoPorIdPort;
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
 import com.example.autoserviceapi.repository.ClienteRepository;
@@ -8,20 +9,25 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
-public class ClienteCadastroPersistenceAdapter implements ClienteCadastroPort {
+public class ClientePersistenceAdapter implements ClienteCadastroPort, BuscarClienteAtivoPorIdPort {
 
     private final ClienteRepository clienteRepository;
 
-    public ClienteCadastroPersistenceAdapter(ClienteRepository clienteRepository) {
+    public ClientePersistenceAdapter(ClienteRepository clienteRepository) {
         this.clienteRepository = clienteRepository;
     }
-
-    public
 
     @Override
     public boolean existePorDocumento(String documento) {
         return clienteRepository.existsByDocumento(documento);
+    }
+
+    @Override
+    public Optional<Cliente> buscarAtivoPorId(Long id) {
+        return clienteRepository.findByIdAndAtivoTrue(id);
     }
 
     @Override

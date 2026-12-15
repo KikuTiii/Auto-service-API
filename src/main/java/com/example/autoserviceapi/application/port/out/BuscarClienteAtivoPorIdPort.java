@@ -1,4 +1,10 @@
 package com.example.autoserviceapi.application.port.out;
 
-public interface buscarClienteAtivoPorIdPort {
+import com.example.autoserviceapi.domain.Cliente;
+
+import java.util.Optional;
+
+public interface BuscarClienteAtivoPorIdPort {
+
+    Optional<Cliente> buscarAtivoPorId(Long id);
 }
