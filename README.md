@@ -128,6 +128,6 @@ O projeto usa PostgreSQL por ser um banco relacional open source com suporte a c
 ## Configuração e segurança
 
 - `.env` contém segredos de desenvolvimento e é ignorado pelo Git. O arquivo `.env.example` contém somente valores de exemplo.
-- Use uma chave JWT aleatória de pelo menos 256 bits e mantenha-a estável enquanto tokens emitidos ainda forem válidos.
+- Use uma chave JWT aleatória de pelo menos 256 bits e mantenha-a estável enquanto tokens emitidos ainda forem válidos. 
 - As senhas não devem ser colocadas no README, no Dockerfile, no Compose ou em commits.
 - Para execução sem Docker, configure PostgreSQL local e as variáveis `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET_BASE64`, `ADMIN_USERNAME` e `ADMIN_PASSWORD`; depois execute `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
