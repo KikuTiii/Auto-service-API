@@ -1,4 +1,4 @@
-package com.example.autoserviceapi.application.port.in;
+package com.example.autoserviceapi.application.port.in.cliente;
 
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
 

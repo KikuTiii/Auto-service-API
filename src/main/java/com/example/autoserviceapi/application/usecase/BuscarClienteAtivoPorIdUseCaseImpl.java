@@ -1,8 +1,8 @@
 package com.example.autoserviceapi.application.usecase;
 
-import com.example.autoserviceapi.application.port.in.BuscarClientePorIdUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteEncontrado;
-import com.example.autoserviceapi.application.port.out.BuscarClienteAtivoPorIdPort;
+import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorIdUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
+import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteAtivoPorIdPort;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import org.springframework.stereotype.Service;
 

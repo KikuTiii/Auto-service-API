@@ -1,13 +1,15 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorIdUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteCommand;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteCadastrado;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteResumo;
+import com.example.autoserviceapi.application.port.in.cliente.ListarClientesUseCase;
 import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
-import com.example.autoserviceapi.application.port.in.CadastrarClienteCommand;
-import com.example.autoserviceapi.application.port.in.CadastrarClienteUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteCadastrado;
-import com.example.autoserviceapi.application.port.in.BuscarClientePorIdUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteEncontrado;
 import com.example.autoserviceapi.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

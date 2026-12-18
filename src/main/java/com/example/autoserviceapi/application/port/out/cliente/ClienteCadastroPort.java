@@ -1,4 +1,4 @@
-package com.example.autoserviceapi.application.port.out;
+package com.example.autoserviceapi.application.port.out.cliente;
 
 import com.example.autoserviceapi.domain.Cliente;
 
