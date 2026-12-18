@@ -1,9 +1,9 @@
 package com.example.autoserviceapi.application.usecase;
 
-import com.example.autoserviceapi.application.port.in.CadastrarClienteCommand;
-import com.example.autoserviceapi.application.port.in.CadastrarClienteUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteCadastrado;
-import com.example.autoserviceapi.application.port.out.ClienteCadastroPort;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteCommand;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteCadastrado;
+import com.example.autoserviceapi.application.port.out.cliente.ClienteCadastroPort;
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;

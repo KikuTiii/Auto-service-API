@@ -1,13 +1,15 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorIdUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteCommand;
+import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteCadastrado;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteResumo;
+import com.example.autoserviceapi.application.port.in.cliente.ListarClientesUseCase;
 import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
-import com.example.autoserviceapi.application.port.in.CadastrarClienteCommand;
-import com.example.autoserviceapi.application.port.in.CadastrarClienteUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteCadastrado;
-import com.example.autoserviceapi.application.port.in.BuscarClientePorIdUseCase;
-import com.example.autoserviceapi.application.port.in.ClienteEncontrado;
 import com.example.autoserviceapi.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,15 +28,18 @@ public class ClienteController {
     private final ClienteService clienteService;
     private final CadastrarClienteUseCase cadastrarClienteUseCase;
     private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
+    private final ListarClientesUseCase listarClientesUseCase;
 
     public ClienteController(
             ClienteService clienteService,
             CadastrarClienteUseCase cadastrarClienteUseCase,
-            BuscarClientePorIdUseCase buscarClientePorIdUseCase
+            BuscarClientePorIdUseCase buscarClientePorIdUseCase,
+            ListarClientesUseCase listarClientesUseCase
     ) {
         this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
         this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
+        this.listarClientesUseCase = listarClientesUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -58,7 +63,13 @@ public class ClienteController {
 
     @GetMapping
     public List<ClienteResponse> listar() {
-        return clienteService.listar();
+        return listarClientesUseCase.listarClientes().stream()
+                .map(cliente -> new ClienteResponse(
+                        cliente.clienteId(),
+                        cliente.nome(),
+                        cliente.tipoDocumento()
+                ))
+                .toList();
     }
 
     @PatchMapping("/{id}")
