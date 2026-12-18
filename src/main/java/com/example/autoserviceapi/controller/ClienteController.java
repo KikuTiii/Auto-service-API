@@ -28,15 +28,18 @@ public class ClienteController {
     private final ClienteService clienteService;
     private final CadastrarClienteUseCase cadastrarClienteUseCase;
     private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
+    private final ListarClientesUseCase listarClientesUseCase;
 
     public ClienteController(
             ClienteService clienteService,
             CadastrarClienteUseCase cadastrarClienteUseCase,
-            BuscarClientePorIdUseCase buscarClientePorIdUseCase
+            BuscarClientePorIdUseCase buscarClientePorIdUseCase,
+            ListarClientesUseCase listarClientesUseCase
     ) {
         this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
         this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
+        this.listarClientesUseCase = listarClientesUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -60,7 +63,13 @@ public class ClienteController {
 
     @GetMapping
     public List<ClienteResponse> listar() {
-        return clienteService.listar();
+        return listarClientesUseCase.listarClientes().stream()
+                .map(cliente -> new ClienteResponse(
+                        cliente.clienteId(),
+                        cliente.nome(),
+                        cliente.tipoDocumento()
+                ))
+                .toList();
     }
 
     @PatchMapping("/{id}")
