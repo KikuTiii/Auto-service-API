@@ -14,7 +14,6 @@ import com.example.autoserviceapi.application.port.in.cliente.ListarClientesUseC
 import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
-import com.example.autoserviceapi.service.ClienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +28,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @SecurityRequirement(name = "bearerAuth")
 public class ClienteController {
 
-    private final ClienteService clienteService;
     private final CadastrarClienteUseCase cadastrarClienteUseCase;
     private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
     private final ListarClientesUseCase listarClientesUseCase;
@@ -37,14 +35,12 @@ public class ClienteController {
     private final DesativarClienteUseCase desativarClienteUseCase;
 
     public ClienteController(
-            ClienteService clienteService,
             CadastrarClienteUseCase cadastrarClienteUseCase,
             BuscarClientePorIdUseCase buscarClientePorIdUseCase,
             ListarClientesUseCase listarClientesUseCase,
             AtualizarClienteUseCase atualizarClienteUseCase,
             DesativarClienteUseCase desativarClienteUseCase
     ) {
-        this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
         this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
         this.listarClientesUseCase = listarClientesUseCase;
