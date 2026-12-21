@@ -2,6 +2,7 @@ package com.example.autoserviceapi.adapter.out.persistence;
 
 import com.example.autoserviceapi.application.port.out.cliente.ClienteCadastroPort;
 import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteAtivoPorIdPort;
+import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteParaAtualizacaoPort;
 import com.example.autoserviceapi.application.port.out.cliente.ListarClientesAtivosPort;
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
@@ -14,7 +15,11 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public class ClientePersistenceAdapter implements ClienteCadastroPort, BuscarClienteAtivoPorIdPort, ListarClientesAtivosPort {
+public class ClientePersistenceAdapter implements
+        ClienteCadastroPort,
+        BuscarClienteAtivoPorIdPort,
+        ListarClientesAtivosPort,
+        BuscarClienteParaAtualizacaoPort {
 
     private final ClienteRepository clienteRepository;
 
@@ -33,6 +38,11 @@ public class ClientePersistenceAdapter implements ClienteCadastroPort, BuscarCli
     @Override
     public Optional<Cliente> buscarAtivoPorId(Long id) {
         return clienteRepository.findByIdAndAtivoTrue(id);
+    }
+
+    @Override
+    public Optional<Cliente> buscarParaAtualizacao(Long clienteId) {
+        return clienteRepository.findOneById(clienteId);
     }
 
     @Override
