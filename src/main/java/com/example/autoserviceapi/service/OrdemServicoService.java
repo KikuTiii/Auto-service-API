@@ -1,6 +1,5 @@
 package com.example.autoserviceapi.service;
 
-import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.ItemServicoOs;
 import com.example.autoserviceapi.domain.ItemPecaOs;
 import com.example.autoserviceapi.domain.OrdemServico;
@@ -12,9 +11,10 @@ import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequ
 import com.example.autoserviceapi.dto.ordemservico.DecisaoOrcamentoRequest;
 import com.example.autoserviceapi.dto.ordemservico.FinalizarExecucaoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
+import com.example.autoserviceapi.application.port.in.cliente.BuscarClienteAtivoPorDocumentoUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorDocumentoCommand;
 import com.example.autoserviceapi.exception.AberturaOrdemInvalidaException;
 import com.example.autoserviceapi.exception.ClienteNaoAutorizadoException;
-import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.OrdemServicoNaoEncontradaException;
 import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
 import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
@@ -45,7 +45,7 @@ public class OrdemServicoService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    private final ClienteService clienteService;
+    private final BuscarClienteAtivoPorDocumentoUseCase buscarClienteAtivoPorDocumentoUseCase;
     private final VeiculoRepository veiculoRepository;
     private final ServicoRepository servicoRepository;
     private final OrdemServicoRepository ordemServicoRepository;
@@ -54,7 +54,7 @@ public class OrdemServicoService {
     private final PecaInsumoRepository pecaInsumoRepository;
 
     public OrdemServicoService(
-            ClienteService clienteService,
+            BuscarClienteAtivoPorDocumentoUseCase buscarClienteAtivoPorDocumentoUseCase,
             VeiculoRepository veiculoRepository,
             ServicoRepository servicoRepository,
             OrdemServicoRepository ordemServicoRepository,
@@ -62,7 +62,7 @@ public class OrdemServicoService {
             ItemPecaOsRepository itemPecaOsRepository,
             PecaInsumoRepository pecaInsumoRepository
     ) {
-        this.clienteService = clienteService;
+        this.buscarClienteAtivoPorDocumentoUseCase = buscarClienteAtivoPorDocumentoUseCase;
         this.veiculoRepository = veiculoRepository;
         this.servicoRepository = servicoRepository;
         this.ordemServicoRepository = ordemServicoRepository;
@@ -73,12 +73,12 @@ public class OrdemServicoService {
 
     @Transactional
     public OrdemServicoResponse abrir(AbrirOrdemServicoRequest request) {
-        Cliente cliente = clienteService.buscarAtivoPorDocumentoParaAlteracao(
-                request.tipoDocumento(), request.documento());
+        Long clienteId = buscarClienteAtivoPorDocumentoUseCase.buscarClienteId(
+                new BuscarClientePorDocumentoCommand(request.tipoDocumento(), request.documento()));
         Veiculo veiculo = veiculoRepository.findById(request.veiculoId())
                 .orElseThrow(() -> new VeiculoNaoEncontradoException(request.veiculoId()));
 
-        if (!cliente.getId().equals(veiculo.getCliente().getId())) {
+        if (!clienteId.equals(veiculo.getCliente().getId())) {
             throw new AberturaOrdemInvalidaException("O veículo não está cadastrado para esse cliente.");
         }
 
