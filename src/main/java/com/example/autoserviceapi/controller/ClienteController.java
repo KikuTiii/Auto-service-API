@@ -1,9 +1,12 @@
 package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorIdUseCase;
+import com.example.autoserviceapi.application.port.in.cliente.AtualizarClienteCommand;
+import com.example.autoserviceapi.application.port.in.cliente.AtualizarClienteUseCase;
 import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteCommand;
 import com.example.autoserviceapi.application.port.in.cliente.CadastrarClienteUseCase;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteCadastrado;
+import com.example.autoserviceapi.application.port.in.cliente.ClienteAtualizado;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteResumo;
 import com.example.autoserviceapi.application.port.in.cliente.ListarClientesUseCase;
@@ -29,17 +32,20 @@ public class ClienteController {
     private final CadastrarClienteUseCase cadastrarClienteUseCase;
     private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
     private final ListarClientesUseCase listarClientesUseCase;
+    private final AtualizarClienteUseCase atualizarClienteUseCase;
 
     public ClienteController(
             ClienteService clienteService,
             CadastrarClienteUseCase cadastrarClienteUseCase,
             BuscarClientePorIdUseCase buscarClientePorIdUseCase,
-            ListarClientesUseCase listarClientesUseCase
+            ListarClientesUseCase listarClientesUseCase,
+            AtualizarClienteUseCase atualizarClienteUseCase
     ) {
         this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
         this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
         this.listarClientesUseCase = listarClientesUseCase;
+        this.atualizarClienteUseCase = atualizarClienteUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -74,7 +80,9 @@ public class ClienteController {
 
     @PatchMapping("/{id}")
     public ClienteResponse atualizar(@PathVariable Long id, @Valid @RequestBody AtualizarClienteRequest request) {
-        return clienteService.atualizar(id, request);
+        AtualizarClienteCommand command = new AtualizarClienteCommand(id, request.nome());
+        ClienteAtualizado cliente = atualizarClienteUseCase.atualizar(command);
+        return new ClienteResponse(cliente.clienteId(), cliente.nome(), cliente.tipoDocumento());
     }
 
     @DeleteMapping("/{id}")
