@@ -9,6 +9,7 @@ import com.example.autoserviceapi.application.port.in.cliente.ClienteCadastrado;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteAtualizado;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
 import com.example.autoserviceapi.application.port.in.cliente.ClienteResumo;
+import com.example.autoserviceapi.application.port.in.cliente.DesativarClienteUseCase;
 import com.example.autoserviceapi.application.port.in.cliente.ListarClientesUseCase;
 import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
@@ -33,19 +34,22 @@ public class ClienteController {
     private final BuscarClientePorIdUseCase buscarClientePorIdUseCase;
     private final ListarClientesUseCase listarClientesUseCase;
     private final AtualizarClienteUseCase atualizarClienteUseCase;
+    private final DesativarClienteUseCase desativarClienteUseCase;
 
     public ClienteController(
             ClienteService clienteService,
             CadastrarClienteUseCase cadastrarClienteUseCase,
             BuscarClientePorIdUseCase buscarClientePorIdUseCase,
             ListarClientesUseCase listarClientesUseCase,
-            AtualizarClienteUseCase atualizarClienteUseCase
+            AtualizarClienteUseCase atualizarClienteUseCase,
+            DesativarClienteUseCase desativarClienteUseCase
     ) {
         this.clienteService = clienteService;
         this.cadastrarClienteUseCase = cadastrarClienteUseCase;
         this.buscarClientePorIdUseCase = buscarClientePorIdUseCase;
         this.listarClientesUseCase = listarClientesUseCase;
         this.atualizarClienteUseCase = atualizarClienteUseCase;
+        this.desativarClienteUseCase = desativarClienteUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -88,6 +92,6 @@ public class ClienteController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desativar(@PathVariable Long id) {
-        clienteService.desativar(id);
+        desativarClienteUseCase.desativar(id);
     }
 }

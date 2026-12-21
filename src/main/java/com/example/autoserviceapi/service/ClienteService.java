@@ -60,13 +60,6 @@ public class ClienteService {
                 .toList();
     }
 
-    @Transactional
-    public void desativar(Long id) {
-        Cliente cliente = clienteRepository.findOneById(id)
-                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
-        cliente.desativar();
-    }
-
     Cliente buscarAtivoPorDocumentoParaAlteracao(TipoDocumento tipo, String documento) {
         String normalizado = normalizarDocumento(tipo, documento);
         validarDigitosVerificadores(tipo, normalizado);
