@@ -2,7 +2,6 @@ package com.example.autoserviceapi.service;
 
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
-import com.example.autoserviceapi.dto.cliente.AtualizarClienteRequest;
 import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
@@ -59,15 +58,6 @@ public class ClienteService {
         return clienteRepository.findAllByAtivoTrueOrderByIdAsc().stream()
                 .map(ClienteResponse::fromEntity)
                 .toList();
-    }
-
-    @Transactional
-    public ClienteResponse atualizar(Long id, AtualizarClienteRequest request) {
-        Cliente cliente = clienteRepository.findOneById(id)
-                .filter(Cliente::isAtivo)
-                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
-        cliente.setNome(request.nome().strip());
-        return ClienteResponse.fromEntity(cliente);
     }
 
     @Transactional
