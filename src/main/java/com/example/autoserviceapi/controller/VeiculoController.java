@@ -1,5 +1,6 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.veiculo.BuscarVeiculoPorIdUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoCommand;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoUseCase;
 import com.example.autoserviceapi.dto.veiculo.AtualizarVeiculoRequest;
@@ -22,13 +23,16 @@ public class VeiculoController {
 
     private final VeiculoService veiculoService;
     private final CadastrarVeiculoUseCase cadastrarVeiculoUseCase;
+    private final BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase;
 
     public VeiculoController(
             VeiculoService veiculoService,
-            CadastrarVeiculoUseCase cadastrarVeiculoUseCase
+            CadastrarVeiculoUseCase cadastrarVeiculoUseCase,
+            BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase
     ) {
         this.veiculoService = veiculoService;
         this.cadastrarVeiculoUseCase = cadastrarVeiculoUseCase;
+        this.buscarVeiculoPorIdUseCase = buscarVeiculoPorIdUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -53,8 +57,16 @@ public class VeiculoController {
     }
 
     @GetMapping("/{id}")
-    public VeiculoResponse buscarPorId(@PathVariable Long id){
-        return veiculoService.buscarPorId(id);
+    public VeiculoResponse buscarPorId(@PathVariable Long id) {
+        var encontrado = buscarVeiculoPorIdUseCase.buscarVeiculoPorId(id);
+        return new VeiculoResponse(
+                encontrado.veiculoId(),
+                encontrado.clienteId(),
+                encontrado.placa(),
+                encontrado.marca(),
+                encontrado.modelo(),
+                encontrado.ano()
+        );
     }
 
     @GetMapping
