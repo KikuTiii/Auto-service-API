@@ -1,5 +1,7 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoCommand;
+import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoUseCase;
 import com.example.autoserviceapi.dto.veiculo.AtualizarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.CriarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.VeiculoResponse;
@@ -19,15 +21,35 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class VeiculoController {
 
     private final VeiculoService veiculoService;
+    private final CadastrarVeiculoUseCase cadastrarVeiculoUseCase;
 
-    public VeiculoController(VeiculoService veiculoService) {
+    public VeiculoController(
+            VeiculoService veiculoService,
+            CadastrarVeiculoUseCase cadastrarVeiculoUseCase
+    ) {
         this.veiculoService = veiculoService;
+        this.cadastrarVeiculoUseCase = cadastrarVeiculoUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public VeiculoResponse cadastrar(@Valid @RequestBody CriarVeiculoRequest request){
-        return veiculoService.cadastrar(request);
+    public VeiculoResponse cadastrar(@Valid @RequestBody CriarVeiculoRequest request) {
+        var cadastrado = cadastrarVeiculoUseCase.cadastrar(new CadastrarVeiculoCommand(
+                request.clienteId(),
+                request.placa(),
+                request.marca(),
+                request.modelo(),
+                request.ano()
+        ));
+
+        return new VeiculoResponse(
+                cadastrado.veiculoId(),
+                cadastrado.clienteId(),
+                cadastrado.placa(),
+                cadastrado.marca(),
+                cadastrado.modelo(),
+                cadastrado.ano()
+        );
     }
 
     @GetMapping("/{id}")
