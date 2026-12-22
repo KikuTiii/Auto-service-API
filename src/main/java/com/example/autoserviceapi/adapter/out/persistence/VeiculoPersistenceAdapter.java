@@ -1,5 +1,6 @@
 package com.example.autoserviceapi.adapter.out.persistence;
 
+import com.example.autoserviceapi.application.port.out.veiculo.BuscarVeiculoPorIdPort;
 import com.example.autoserviceapi.application.port.out.veiculo.VeiculoCadastroPort;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
@@ -8,8 +9,10 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
-public class VeiculoPersistenceAdapter implements VeiculoCadastroPort {
+public class VeiculoPersistenceAdapter implements VeiculoCadastroPort, BuscarVeiculoPorIdPort {
 
     private final VeiculoRepository veiculoRepository;
 
@@ -20,6 +23,11 @@ public class VeiculoPersistenceAdapter implements VeiculoCadastroPort {
     @Override
     public boolean existePorPlaca(String placa) {
         return veiculoRepository.existsByPlaca(placa);
+    }
+
+    @Override
+    public Optional<Veiculo> buscarPorId(Long id) {
+        return veiculoRepository.findById(id);
     }
 
     @Override
