@@ -56,6 +56,14 @@ class CadastrosEstoqueIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         Number veiculoId = JsonPath.read(veiculoJson, "$.veiculoId");
 
+        mockMvc.perform(get("/veiculos/{id}", veiculoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.veiculoId").value(veiculoId.intValue()))
+                .andExpect(jsonPath("$.clienteId").value(clienteId.intValue()))
+                .andExpect(jsonPath("$.placa").value("ABC1234"));
+        mockMvc.perform(get("/veiculos/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+
         String servicoJson = mockMvc.perform(post("/servicos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Troca de óleo\",\"precoAtual\":120.50}"))
