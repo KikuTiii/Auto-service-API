@@ -1,0 +1,39 @@
+package com.example.autoserviceapi.adapter.out.persistence;
+
+import com.example.autoserviceapi.application.port.out.veiculo.VeiculoCadastroPort;
+import com.example.autoserviceapi.domain.Veiculo;
+import com.example.autoserviceapi.exception.PlacaDuplicadaException;
+import com.example.autoserviceapi.repository.VeiculoRepository;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class VeiculoPersistenceAdapter implements VeiculoCadastroPort {
+
+    private final VeiculoRepository veiculoRepository;
+
+    public VeiculoPersistenceAdapter(VeiculoRepository veiculoRepository) {
+        this.veiculoRepository = veiculoRepository;
+    }
+
+    @Override
+    public boolean existePorPlaca(String placa) {
+        return veiculoRepository.existsByPlaca(placa);
+    }
+
+    @Override
+    public Veiculo salvarVeiculo(Veiculo veiculo) {
+        try {
+            return veiculoRepository.saveAndFlush(veiculo);
+        } catch (DataIntegrityViolationException erro) {
+            for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {
+                if (causa instanceof ConstraintViolationException violacao
+                        && "uq_veiculo_placa".equals(violacao.getConstraintName())) {
+                    throw new PlacaDuplicadaException("Já existe um veículo com essa placa.");
+                }
+            }
+            throw erro;
+        }
+    }
+}
