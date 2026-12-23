@@ -5,9 +5,7 @@ import com.example.autoserviceapi.application.port.in.pecainsumo.CadastrarPecaIn
 import com.example.autoserviceapi.application.port.in.pecainsumo.PecaInsumoDetalhe;
 import com.example.autoserviceapi.application.port.out.pecainsumo.SalvarPecaInsumoPort;
 import com.example.autoserviceapi.domain.PecaInsumo;
-import org.springframework.stereotype.Service;
 
-@Service
 public class CadastrarPecaInsumoUseCaseImpl implements CadastrarPecaInsumoUseCase {
 
     private final SalvarPecaInsumoPort salvarPecaInsumoPort;

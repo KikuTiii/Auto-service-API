@@ -4,10 +4,7 @@ import com.example.autoserviceapi.application.port.in.pecainsumo.BuscarPecaInsum
 import com.example.autoserviceapi.application.port.in.pecainsumo.PecaInsumoDetalhe;
 import com.example.autoserviceapi.application.port.out.pecainsumo.BuscarPecaInsumoPort;
 import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class BuscarPecaInsumoPorIdUseCaseImpl implements BuscarPecaInsumoPorIdUseCase {
 
     private final BuscarPecaInsumoPort buscarPecaInsumoPort;
@@ -17,7 +14,6 @@ public class BuscarPecaInsumoPorIdUseCaseImpl implements BuscarPecaInsumoPorIdUs
     }
 
     @Override
-    @Transactional(readOnly = true)
     public PecaInsumoDetalhe buscarPorId(Long pecaInsumoId) {
         return buscarPecaInsumoPort.buscarPorId(pecaInsumoId)
                 .map(item -> new PecaInsumoDetalhe(

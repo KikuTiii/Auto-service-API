@@ -11,6 +11,7 @@ import com.example.autoserviceapi.application.port.out.ordemservico.ItemPecaOrde
 import com.example.autoserviceapi.application.port.out.ordemservico.ItemServicoOrdemServicoPort;
 import com.example.autoserviceapi.application.port.out.ordemservico.OrdemServicoPersistencePort;
 import com.example.autoserviceapi.application.port.out.pecainsumo.BuscarPecaInsumoPort;
+import com.example.autoserviceapi.application.port.out.pecainsumo.SalvarPecaInsumoPort;
 import com.example.autoserviceapi.application.port.out.veiculo.BuscarVeiculoPorIdPort;
 import com.example.autoserviceapi.domain.ItemPecaOs;
 import com.example.autoserviceapi.domain.ItemServicoOs;
@@ -25,8 +26,6 @@ import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -35,12 +34,12 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-@Service
 public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
 
     private final BuscarClienteAtivoPorDocumentoUseCase buscarClienteAtivoPorDocumentoUseCase;
     private final BuscarVeiculoPorIdPort buscarVeiculoPorIdPort;
     private final BuscarPecaInsumoPort buscarPecaInsumoPort;
+    private final SalvarPecaInsumoPort salvarPecaInsumoPort;
     private final OrdemServicoPersistencePort ordemServicoPersistencePort;
     private final ItemServicoOrdemServicoPort itemServicoOrdemServicoPort;
     private final ItemPecaOrdemServicoPort itemPecaOrdemServicoPort;
@@ -49,6 +48,7 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
             BuscarClienteAtivoPorDocumentoUseCase buscarClienteAtivoPorDocumentoUseCase,
             BuscarVeiculoPorIdPort buscarVeiculoPorIdPort,
             BuscarPecaInsumoPort buscarPecaInsumoPort,
+            SalvarPecaInsumoPort salvarPecaInsumoPort,
             OrdemServicoPersistencePort ordemServicoPersistencePort,
             ItemServicoOrdemServicoPort itemServicoOrdemServicoPort,
             ItemPecaOrdemServicoPort itemPecaOrdemServicoPort
@@ -56,13 +56,13 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
         this.buscarClienteAtivoPorDocumentoUseCase = buscarClienteAtivoPorDocumentoUseCase;
         this.buscarVeiculoPorIdPort = buscarVeiculoPorIdPort;
         this.buscarPecaInsumoPort = buscarPecaInsumoPort;
+        this.salvarPecaInsumoPort = salvarPecaInsumoPort;
         this.ordemServicoPersistencePort = ordemServicoPersistencePort;
         this.itemServicoOrdemServicoPort = itemServicoOrdemServicoPort;
         this.itemPecaOrdemServicoPort = itemPecaOrdemServicoPort;
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado abrir(AbrirOrdemServicoCommand command) {
         Long clienteId = buscarClienteAtivoPorDocumentoUseCase.buscarClienteId(
                 new BuscarClientePorDocumentoCommand(command.tipoDocumento(), command.documento()));
@@ -83,23 +83,22 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado iniciarDiagnostico(Long id) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
         ordem.iniciarDiagnostico();
+        ordem = ordemServicoPersistencePort.salvar(ordem);
         return resposta(ordem, buscarItensServico(id));
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado concluirDiagnostico(Long id) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
         ordem.concluirDiagnostico();
+        ordem = ordemServicoPersistencePort.salvar(ordem);
         return resposta(ordem, buscarItensServico(id));
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado aprovarOrcamento(Long id, Long clienteId) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
         validarTitularidade(ordem, clienteId);
@@ -118,23 +117,24 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
         }
         for (int i = 0; i < itensPeca.size(); i++) {
             pecasBloqueadas.get(i).registrarSaida(itensPeca.get(i).getQuantidade());
+            salvarPecaInsumoPort.salvar(pecasBloqueadas.get(i));
         }
         ordem.aprovarOrcamento();
+        ordem = ordemServicoPersistencePort.salvar(ordem);
 
         return resposta(ordem, buscarItensServico(id));
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado rejeitarOrcamento(Long id, Long clienteId) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
         validarTitularidade(ordem, clienteId);
         ordem.rejeitarOrcamento();
+        ordem = ordemServicoPersistencePort.salvar(ordem);
         return resposta(ordem, buscarItensServico(id));
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado finalizarExecucao(FinalizarExecucaoOrdemServicoCommand command) {
         Long id = command.ordemServicoId();
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
@@ -154,19 +154,20 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
                 FinalizarExecucaoOrdemServicoCommand.DuracaoServico::duracaoMinutos));
         itensServico.forEach(item -> item.registrarDuracaoExecucao(duracoesPorItem.get(item.getId())));
         ordem.finalizarExecucao();
+        itemServicoOrdemServicoPort.salvarTodos(itensServico);
+        ordem = ordemServicoPersistencePort.salvar(ordem);
         return resposta(ordem, itensServico);
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado registrarEntrega(Long id) {
         OrdemServico ordem = buscarOrdemParaAlteracao(id);
         ordem.registrarEntrega();
+        ordem = ordemServicoPersistencePort.salvar(ordem);
         return resposta(ordem, buscarItensServico(id));
     }
 
     @Override
-    @Transactional
     public OrdemServicoResultado adicionarPeca(AdicionarPecaOrdemServicoCommand command) {
         Long ordemId = command.ordemServicoId();
         OrdemServico ordem = buscarOrdemParaAlteracao(ordemId);
@@ -186,7 +187,6 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public OrdemServicoResultado buscarPorId(Long id, Long clienteId) {
         OrdemServico ordem = ordemServicoPersistencePort.buscarPorId(id)
                 .orElseThrow(() -> new OrdemServicoNaoEncontradaException(id));
@@ -197,7 +197,6 @@ public class OrdemServicoUseCaseImpl implements OrdemServicoUseCase {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<OrdemServicoResultado> listar(Long clienteId) {
         List<OrdemServico> ordens = ordemServicoPersistencePort.listarPorIdCrescente();
         if (clienteId != null) {

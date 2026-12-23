@@ -10,9 +10,7 @@ import com.example.autoserviceapi.domain.ValidadorPlacaVeiculo;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
-import org.springframework.stereotype.Service;
 
-@Service
 public class CadastrarVeiculoUseCaseImpl implements CadastrarVeiculoUseCase{
 
     private final VeiculoCadastroPort veiculoCadastroPort;

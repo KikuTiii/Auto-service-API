@@ -7,10 +7,7 @@ import com.example.autoserviceapi.application.port.out.servico.VerificarServicoV
 import com.example.autoserviceapi.domain.Servico;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
 import com.example.autoserviceapi.exception.ServicoVinculadoAOrdemException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class DeletarServicoUseCaseImpl implements DeletarServicoUseCase {
 
     private final BuscarServicoPort buscarServicoPort;
@@ -28,7 +25,6 @@ public class DeletarServicoUseCaseImpl implements DeletarServicoUseCase {
     }
 
     @Override
-    @Transactional
     public void deletar(Long servicoId) {
         Servico servico = buscarServicoPort.buscarParaAlteracao(servicoId)
                 .orElseThrow(() -> new ServicoNaoEncontradoException(servicoId));

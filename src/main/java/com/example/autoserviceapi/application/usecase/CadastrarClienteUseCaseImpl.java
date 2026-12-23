@@ -8,9 +8,7 @@ import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.ValidadorDocumentoCliente;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
-import org.springframework.stereotype.Service;
 
-@Service
 public class CadastrarClienteUseCaseImpl implements CadastrarClienteUseCase {
 
     private final ClienteCadastroPort clienteCadastroPort;

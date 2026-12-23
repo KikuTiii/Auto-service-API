@@ -7,10 +7,7 @@ import com.example.autoserviceapi.application.port.out.servico.BuscarServicoPort
 import com.example.autoserviceapi.application.port.out.servico.SalvarServicoPort;
 import com.example.autoserviceapi.domain.Servico;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class AtualizarServicoUseCaseImpl implements AtualizarServicoUseCase {
 
     private final BuscarServicoPort buscarServicoPort;
@@ -25,7 +22,6 @@ public class AtualizarServicoUseCaseImpl implements AtualizarServicoUseCase {
     }
 
     @Override
-    @Transactional
     public ServicoDetalhe atualizar(AtualizarServicoCommand command) {
         Servico servico = buscarServicoPort.buscarParaAlteracao(command.servicoId())
                 .orElseThrow(() -> new ServicoNaoEncontradoException(command.servicoId()));

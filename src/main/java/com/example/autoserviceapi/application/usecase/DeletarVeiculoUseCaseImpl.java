@@ -7,10 +7,7 @@ import com.example.autoserviceapi.application.port.out.veiculo.VerificarVeiculoV
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
 import com.example.autoserviceapi.exception.VeiculoVinculadoAOrdemException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class DeletarVeiculoUseCaseImpl implements DeletarVeiculoUseCase {
 
     private final BuscarVeiculoPorIdPort buscarVeiculoPorIdPort;
@@ -28,7 +25,6 @@ public class DeletarVeiculoUseCaseImpl implements DeletarVeiculoUseCase {
     }
 
     @Override
-    @Transactional
     public void deletar(Long veiculoId) {
         Veiculo veiculo = buscarVeiculoPorIdPort.buscarPorId(veiculoId)
                 .orElseThrow(() -> new VeiculoNaoEncontradoException(veiculoId));
