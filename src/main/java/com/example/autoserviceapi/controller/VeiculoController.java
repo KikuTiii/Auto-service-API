@@ -1,13 +1,15 @@
 package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.application.port.in.veiculo.BuscarVeiculoPorIdUseCase;
+import com.example.autoserviceapi.application.port.in.veiculo.AtualizarVeiculoCommand;
+import com.example.autoserviceapi.application.port.in.veiculo.AtualizarVeiculoUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoCommand;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoUseCase;
+import com.example.autoserviceapi.application.port.in.veiculo.DeletarVeiculoUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.ListarVeiculosUseCase;
 import com.example.autoserviceapi.dto.veiculo.AtualizarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.CriarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.VeiculoResponse;
-import com.example.autoserviceapi.service.VeiculoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -22,21 +24,24 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @SecurityRequirement(name = "bearerAuth")
 public class VeiculoController {
 
-    private final VeiculoService veiculoService;
     private final CadastrarVeiculoUseCase cadastrarVeiculoUseCase;
     private final BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase;
     private final ListarVeiculosUseCase listarVeiculosUseCase;
+    private final AtualizarVeiculoUseCase atualizarVeiculoUseCase;
+    private final DeletarVeiculoUseCase deletarVeiculoUseCase;
 
     public VeiculoController(
-            VeiculoService veiculoService,
             CadastrarVeiculoUseCase cadastrarVeiculoUseCase,
             BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase,
-            ListarVeiculosUseCase listarVeiculosUseCase
+            ListarVeiculosUseCase listarVeiculosUseCase,
+            AtualizarVeiculoUseCase atualizarVeiculoUseCase,
+            DeletarVeiculoUseCase deletarVeiculoUseCase
     ) {
-        this.veiculoService = veiculoService;
         this.cadastrarVeiculoUseCase = cadastrarVeiculoUseCase;
         this.buscarVeiculoPorIdUseCase = buscarVeiculoPorIdUseCase;
         this.listarVeiculosUseCase = listarVeiculosUseCase;
+        this.atualizarVeiculoUseCase = atualizarVeiculoUseCase;
+        this.deletarVeiculoUseCase = deletarVeiculoUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -92,12 +97,26 @@ public class VeiculoController {
             @PathVariable Long id,
             @Valid @RequestBody AtualizarVeiculoRequest request
     ) {
-        return veiculoService.atualizar(id, request);
+        var atualizado = atualizarVeiculoUseCase.atualizar(new AtualizarVeiculoCommand(
+                id,
+                request.placa(),
+                request.marca(),
+                request.modelo(),
+                request.ano()
+        ));
+        return new VeiculoResponse(
+                atualizado.veiculoId(),
+                atualizado.clienteId(),
+                atualizado.placa(),
+                atualizado.marca(),
+                atualizado.modelo(),
+                atualizado.ano()
+        );
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletar(@PathVariable Long id) {
-        veiculoService.deletar(id);
+        deletarVeiculoUseCase.deletar(id);
     }
 }

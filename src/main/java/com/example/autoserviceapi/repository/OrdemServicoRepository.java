@@ -11,4 +11,6 @@ public interface OrdemServicoRepository extends JpaRepository<OrdemServico, Long
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<OrdemServico> findOneById(Long id);
+
+    boolean existsByVeiculo_Id(Long veiculoId);
 }
