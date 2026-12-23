@@ -9,5 +9,7 @@ public interface VeiculoRepository extends JpaRepository<Veiculo, Long> {
 
     boolean existsByPlaca(String placa);
 
+    List<Veiculo> findAllByOrderByIdAsc();
+
     List<Veiculo> id(Long id);
 }

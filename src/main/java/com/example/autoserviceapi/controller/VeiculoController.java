@@ -3,6 +3,7 @@ package com.example.autoserviceapi.controller;
 import com.example.autoserviceapi.application.port.in.veiculo.BuscarVeiculoPorIdUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoCommand;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoUseCase;
+import com.example.autoserviceapi.application.port.in.veiculo.ListarVeiculosUseCase;
 import com.example.autoserviceapi.dto.veiculo.AtualizarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.CriarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.VeiculoResponse;
@@ -24,15 +25,18 @@ public class VeiculoController {
     private final VeiculoService veiculoService;
     private final CadastrarVeiculoUseCase cadastrarVeiculoUseCase;
     private final BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase;
+    private final ListarVeiculosUseCase listarVeiculosUseCase;
 
     public VeiculoController(
             VeiculoService veiculoService,
             CadastrarVeiculoUseCase cadastrarVeiculoUseCase,
-            BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase
+            BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase,
+            ListarVeiculosUseCase listarVeiculosUseCase
     ) {
         this.veiculoService = veiculoService;
         this.cadastrarVeiculoUseCase = cadastrarVeiculoUseCase;
         this.buscarVeiculoPorIdUseCase = buscarVeiculoPorIdUseCase;
+        this.listarVeiculosUseCase = listarVeiculosUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -71,7 +75,16 @@ public class VeiculoController {
 
     @GetMapping
     public List<VeiculoResponse> listar() {
-        return veiculoService.listar();
+        return listarVeiculosUseCase.listarVeiculos().stream()
+                .map(veiculo -> new VeiculoResponse(
+                        veiculo.veiculoId(),
+                        veiculo.clienteId(),
+                        veiculo.placa(),
+                        veiculo.marca(),
+                        veiculo.modelo(),
+                        veiculo.ano()
+                ))
+                .toList();
     }
 
     @PutMapping("/{id}")

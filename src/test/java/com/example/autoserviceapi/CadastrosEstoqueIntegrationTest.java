@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.hasItem;
 
 @SpringBootTest(properties = "app.security.jwt.secret-base64=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
 @AutoConfigureMockMvc
@@ -63,6 +64,9 @@ class CadastrosEstoqueIntegrationTest {
                 .andExpect(jsonPath("$.placa").value("ABC1234"));
         mockMvc.perform(get("/veiculos/{id}", Long.MAX_VALUE))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(get("/veiculos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].veiculoId", hasItem(veiculoId.intValue())));
 
         String servicoJson = mockMvc.perform(post("/servicos")
                         .contentType(MediaType.APPLICATION_JSON)
