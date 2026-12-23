@@ -1,10 +1,13 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.ordemservico.AbrirOrdemServicoCommand;
+import com.example.autoserviceapi.application.port.in.ordemservico.AdicionarPecaOrdemServicoCommand;
+import com.example.autoserviceapi.application.port.in.ordemservico.FinalizarExecucaoOrdemServicoCommand;
+import com.example.autoserviceapi.application.port.in.ordemservico.OrdemServicoUseCase;
 import com.example.autoserviceapi.dto.ordemservico.AbrirOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.AdicionarPecaOrdemServicoRequest;
 import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.dto.ordemservico.FinalizarExecucaoRequest;
-import com.example.autoserviceapi.service.OrdemServicoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -22,26 +25,30 @@ import io.swagger.v3.oas.annotations.Operation;
 @SecurityRequirement(name = "bearerAuth")
 public class OrdemServicoController {
 
-    private final OrdemServicoService ordemServicoService;
+    private final OrdemServicoUseCase ordemServicoUseCase;
 
-    public OrdemServicoController(OrdemServicoService ordemServicoService) {
-        this.ordemServicoService = ordemServicoService;
+    public OrdemServicoController(OrdemServicoUseCase ordemServicoUseCase) {
+        this.ordemServicoUseCase = ordemServicoUseCase;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrdemServicoResponse abrir(@Valid @RequestBody AbrirOrdemServicoRequest request) {
-        return ordemServicoService.abrir(request);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.abrir(new AbrirOrdemServicoCommand(
+                request.tipoDocumento(),
+                request.documento(),
+                request.veiculoId(),
+                request.servicoIds())));
     }
 
     @PostMapping("/{id}/diagnostico")
     public OrdemServicoResponse iniciarDiagnostico(@PathVariable Long id) {
-        return ordemServicoService.iniciarDiagnostico(id);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.iniciarDiagnostico(id));
     }
 
     @PostMapping("/{id}/diagnostico/concluir")
     public OrdemServicoResponse concluirDiagnostico(@PathVariable Long id) {
-        return ordemServicoService.concluirDiagnostico(id);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.concluirDiagnostico(id));
     }
 
     @PostMapping("/{id}/orcamento/aprovar")
@@ -49,7 +56,7 @@ public class OrdemServicoController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return ordemServicoService.aprovarOrcamento(id, clienteId(jwt));
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.aprovarOrcamento(id, clienteId(jwt)));
     }
 
     @PostMapping("/{id}/orcamento/rejeitar")
@@ -57,7 +64,7 @@ public class OrdemServicoController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return ordemServicoService.rejeitarOrcamento(id, clienteId(jwt));
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.rejeitarOrcamento(id, clienteId(jwt)));
     }
 
     @PostMapping("/{id}/finalizar")
@@ -67,12 +74,19 @@ public class OrdemServicoController {
             @PathVariable Long id,
             @Valid @RequestBody FinalizarExecucaoRequest request
     ) {
-        return ordemServicoService.finalizarExecucao(id, request);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.finalizarExecucao(
+                new FinalizarExecucaoOrdemServicoCommand(
+                        id,
+                        request.servicos().stream()
+                                .map(item -> new FinalizarExecucaoOrdemServicoCommand.DuracaoServico(
+                                        item.itemServicoId(),
+                                        item.duracaoMinutos()))
+                                .toList())));
     }
 
     @PostMapping("/{id}/entregar")
     public OrdemServicoResponse registrarEntrega(@PathVariable Long id) {
-        return ordemServicoService.registrarEntrega(id);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.registrarEntrega(id));
     }
 
     @PostMapping("/{id}/pecas-insumos")
@@ -80,17 +94,20 @@ public class OrdemServicoController {
             @PathVariable Long id,
             @Valid @RequestBody AdicionarPecaOrdemServicoRequest request
     ) {
-        return ordemServicoService.adicionarPeca(id, request);
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.adicionarPeca(
+                new AdicionarPecaOrdemServicoCommand(id, request.pecaInsumoId(), request.quantidade())));
     }
 
     @GetMapping
     public List<OrdemServicoResponse> listar(@AuthenticationPrincipal Jwt jwt) {
-        return ordemServicoService.listar(clienteId(jwt));
+        return ordemServicoUseCase.listar(clienteId(jwt)).stream()
+                .map(OrdemServicoResponse::fromResultado)
+                .toList();
     }
 
     @GetMapping("/{id}")
     public OrdemServicoResponse buscarPorId(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return ordemServicoService.buscarPorId(id, clienteId(jwt));
+        return OrdemServicoResponse.fromResultado(ordemServicoUseCase.buscarPorId(id, clienteId(jwt)));
     }
 
     private Long clienteId(Jwt jwt) {
