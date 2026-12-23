@@ -3,6 +3,7 @@ package com.example.autoserviceapi.adapter.out.persistence;
 import com.example.autoserviceapi.application.port.out.veiculo.BuscarVeiculoPorIdPort;
 import com.example.autoserviceapi.application.port.out.veiculo.ListarVeiculosPort;
 import com.example.autoserviceapi.application.port.out.veiculo.VeiculoCadastroPort;
+import com.example.autoserviceapi.application.port.out.veiculo.AtualizarVeiculoPort;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
 import com.example.autoserviceapi.repository.VeiculoRepository;
@@ -17,7 +18,8 @@ import java.util.Optional;
 public class VeiculoPersistenceAdapter implements
         VeiculoCadastroPort,
         BuscarVeiculoPorIdPort,
-        ListarVeiculosPort {
+        ListarVeiculosPort,
+        AtualizarVeiculoPort {
 
     private final VeiculoRepository veiculoRepository;
 
@@ -38,6 +40,11 @@ public class VeiculoPersistenceAdapter implements
     @Override
     public List<Veiculo> listarPorIdCrescente() {
         return veiculoRepository.findAllByOrderByIdAsc();
+    }
+
+    @Override
+    public Veiculo salvarAlteracoes(Veiculo veiculo) {
+        return salvarVeiculo(veiculo);
     }
 
     @Override

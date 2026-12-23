@@ -67,6 +67,33 @@ class CadastrosEstoqueIntegrationTest {
         mockMvc.perform(get("/veiculos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].veiculoId", hasItem(veiculoId.intValue())));
+        mockMvc.perform(put("/veiculos/{id}", veiculoId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"placa":"ABC1D23","marca":"Fiat","modelo":"Uno atualizado","ano":2019}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.placa").value("ABC1D23"))
+                .andExpect(jsonPath("$.modelo").value("Uno atualizado"))
+                .andExpect(jsonPath("$.clienteId").value(clienteId.intValue()));
+        mockMvc.perform(put("/veiculos/{id}", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"placa":"XYZ1234","marca":"Fiat","modelo":"Uno","ano":2019}
+                                """))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/veiculos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"clienteId":%d,"placa":"DEF1234","marca":"Ford","modelo":"Ka","ano":2020}
+                                """.formatted(clienteId.longValue())))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put("/veiculos/{id}", veiculoId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"placa":"DEF1234","marca":"Fiat","modelo":"Uno","ano":2019}
+                                """))
+                .andExpect(status().isConflict());
 
         String servicoJson = mockMvc.perform(post("/servicos")
                         .contentType(MediaType.APPLICATION_JSON)

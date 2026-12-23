@@ -1,6 +1,8 @@
 package com.example.autoserviceapi.controller;
 
 import com.example.autoserviceapi.application.port.in.veiculo.BuscarVeiculoPorIdUseCase;
+import com.example.autoserviceapi.application.port.in.veiculo.AtualizarVeiculoCommand;
+import com.example.autoserviceapi.application.port.in.veiculo.AtualizarVeiculoUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoCommand;
 import com.example.autoserviceapi.application.port.in.veiculo.CadastrarVeiculoUseCase;
 import com.example.autoserviceapi.application.port.in.veiculo.ListarVeiculosUseCase;
@@ -26,17 +28,20 @@ public class VeiculoController {
     private final CadastrarVeiculoUseCase cadastrarVeiculoUseCase;
     private final BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase;
     private final ListarVeiculosUseCase listarVeiculosUseCase;
+    private final AtualizarVeiculoUseCase atualizarVeiculoUseCase;
 
     public VeiculoController(
             VeiculoService veiculoService,
             CadastrarVeiculoUseCase cadastrarVeiculoUseCase,
             BuscarVeiculoPorIdUseCase buscarVeiculoPorIdUseCase,
-            ListarVeiculosUseCase listarVeiculosUseCase
+            ListarVeiculosUseCase listarVeiculosUseCase,
+            AtualizarVeiculoUseCase atualizarVeiculoUseCase
     ) {
         this.veiculoService = veiculoService;
         this.cadastrarVeiculoUseCase = cadastrarVeiculoUseCase;
         this.buscarVeiculoPorIdUseCase = buscarVeiculoPorIdUseCase;
         this.listarVeiculosUseCase = listarVeiculosUseCase;
+        this.atualizarVeiculoUseCase = atualizarVeiculoUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
@@ -92,7 +97,21 @@ public class VeiculoController {
             @PathVariable Long id,
             @Valid @RequestBody AtualizarVeiculoRequest request
     ) {
-        return veiculoService.atualizar(id, request);
+        var atualizado = atualizarVeiculoUseCase.atualizar(new AtualizarVeiculoCommand(
+                id,
+                request.placa(),
+                request.marca(),
+                request.modelo(),
+                request.ano()
+        ));
+        return new VeiculoResponse(
+                atualizado.veiculoId(),
+                atualizado.clienteId(),
+                atualizado.placa(),
+                atualizado.marca(),
+                atualizado.modelo(),
+                atualizado.ano()
+        );
     }
 
     @DeleteMapping("/{id}")
