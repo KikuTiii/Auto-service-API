@@ -1,13 +1,12 @@
 package com.example.autoserviceapi;
 
-import com.example.autoserviceapi.domain.Cliente;
-import com.example.autoserviceapi.domain.OrdemServico;
-import com.example.autoserviceapi.domain.PecaInsumo;
-import com.example.autoserviceapi.domain.Servico;
-import com.example.autoserviceapi.domain.ItemServicoOs;
-import com.example.autoserviceapi.domain.Veiculo;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ItemServicoOsJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.OrdemServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.PecaInsumoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.VeiculoJpaEntity;
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
-import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.domain.enums.TipoPecaInsumo;
 import com.example.autoserviceapi.repository.ClienteRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
@@ -66,30 +65,16 @@ class OrdemServicoPecasIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void endpointAdicionaPecaSomenteDuranteDiagnosticoSemBaixarEstoque() throws Exception {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente teste OS");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento(String.format("%011d", Math.abs(System.nanoTime() % 100_000_000_000L)));
-        cliente = clienteRepository.save(cliente);
-
-        Veiculo veiculo = new Veiculo();
-        veiculo.setCliente(cliente);
-        veiculo.setPlaca("TST1A01");
-        veiculo.setMarca("Teste");
-        veiculo.setModelo("Modelo");
-        veiculo.setAno(2024);
-        veiculo = veiculoRepository.save(veiculo);
-
-        OrdemServico ordemEmDiagnostico = ordemServicoRepository.save(new OrdemServico(veiculo));
-        ordemEmDiagnostico.iniciarDiagnostico();
-        OrdemServico ordemRecebida = ordemServicoRepository.save(new OrdemServico(veiculo));
-
-        PecaInsumo peca = new PecaInsumo();
-        peca.setNome("Filtro teste");
-        peca.setTipo(TipoPecaInsumo.PECA);
-        peca.setPrecoAtual(new BigDecimal("25.50"));
-        peca.setQuantidadeEstoque(8);
-        peca = pecaInsumoRepository.save(peca);
+        ClienteJpaEntity cliente = clienteRepository.save(PersistenceTestFixtures.cliente(
+                "Cliente teste OS",
+                String.format("%011d", Math.abs(System.nanoTime() % 100_000_000_000L))));
+        VeiculoJpaEntity veiculo = veiculoRepository.save(PersistenceTestFixtures.veiculo(cliente, "TST1A01"));
+        OrdemServicoJpaEntity ordemEmDiagnostico = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.EM_DIAGNOSTICO));
+        OrdemServicoJpaEntity ordemRecebida = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
+        PecaInsumoJpaEntity peca = pecaInsumoRepository.save(
+                PersistenceTestFixtures.peca("Filtro teste", "25.50", 8));
         Long pecaId = peca.getId();
 
         mockMvc.perform(post("/ordens-servico/{id}/pecas-insumos", ordemEmDiagnostico.getId())
@@ -145,12 +130,13 @@ class OrdemServicoPecasIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void aprovacaoBaixaEstoqueUmaVezERejeicaoNaoBaixa() throws Exception {
-        Cliente cliente = criarCliente();
-        Cliente outroCliente = criarCliente("11144477735");
-        Veiculo veiculo = criarVeiculo(cliente, "TST1A02");
-        PecaInsumo peca = criarPeca("Filtro aprovação", 8);
+        ClienteJpaEntity cliente = criarCliente();
+        ClienteJpaEntity outroCliente = criarCliente("11144477735");
+        VeiculoJpaEntity veiculo = criarVeiculo(cliente, "TST1A02");
+        PecaInsumoJpaEntity peca = criarPeca("Filtro aprovação", 8);
 
-        OrdemServico ordemAprovada = ordemServicoRepository.save(new OrdemServico(veiculo));
+        OrdemServicoJpaEntity ordemAprovada = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
         iniciarDiagnosticoEAdicionarPeca(ordemAprovada.getId(), peca.getId(), 3);
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemAprovada.getId()).with(csrf()))
                 .andExpect(status().isOk())
@@ -173,7 +159,8 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(status().isConflict());
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
-        OrdemServico ordemRejeitada = ordemServicoRepository.save(new OrdemServico(veiculo));
+        OrdemServicoJpaEntity ordemRejeitada = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
         iniciarDiagnosticoEAdicionarPeca(ordemRejeitada.getId(), peca.getId(), 2);
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemRejeitada.getId()).with(csrf()))
                 .andExpect(status().isOk());
@@ -188,7 +175,8 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(jsonPath("$.status").value(StatusOrdemServico.REJEITADA.name()));
         assertEquals(5, pecaInsumoRepository.findById(peca.getId()).orElseThrow().getQuantidadeEstoque());
 
-        OrdemServico ordemComDocumentoDesconhecido = ordemServicoRepository.save(new OrdemServico(veiculo));
+        OrdemServicoJpaEntity ordemComDocumentoDesconhecido = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
         iniciarDiagnosticoEAdicionarPeca(ordemComDocumentoDesconhecido.getId(), peca.getId(), 1);
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordemComDocumentoDesconhecido.getId())
                         .with(csrf()))
@@ -203,10 +191,11 @@ class OrdemServicoPecasIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void aprovacaoComEstoqueInsuficienteRetornaConflitoESemAlterarStatus() throws Exception {
-        Cliente cliente = criarCliente();
-        Veiculo veiculo = criarVeiculo(cliente, "TST1A03");
-        PecaInsumo peca = criarPeca("Filtro sem saldo", 1);
-        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
+        ClienteJpaEntity cliente = criarCliente();
+        VeiculoJpaEntity veiculo = criarVeiculo(cliente, "TST1A03");
+        PecaInsumoJpaEntity peca = criarPeca("Filtro sem saldo", 1);
+        OrdemServicoJpaEntity ordem = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
 
         iniciarDiagnosticoEAdicionarPeca(ordem.getId(), peca.getId(), 2);
         mockMvc.perform(post("/ordens-servico/{id}/diagnostico/concluir", ordem.getId()).with(csrf()))
@@ -226,14 +215,14 @@ class OrdemServicoPecasIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void finalizaExecucaoEEntregaSomenteNaOrdemPermitida() throws Exception {
-        Cliente cliente = criarCliente();
-        Veiculo veiculo = criarVeiculo(cliente, "TST1A04");
-        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
-        Servico servico = new Servico();
-        servico.setNome("Serviço teste ciclo");
-        servico.setPrecoAtual(new BigDecimal("75.00"));
-        servico = servicoRepository.save(servico);
-        ItemServicoOs itemServico = itemServicoOsRepository.save(new ItemServicoOs(ordem, servico));
+        ClienteJpaEntity cliente = criarCliente();
+        VeiculoJpaEntity veiculo = criarVeiculo(cliente, "TST1A04");
+        OrdemServicoJpaEntity ordem = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.RECEBIDA));
+        ServicoJpaEntity servico = servicoRepository.save(
+                PersistenceTestFixtures.servico("Serviço teste ciclo", "75.00"));
+        ItemServicoOsJpaEntity itemServico = itemServicoOsRepository.save(
+                PersistenceTestFixtures.itemServico(ordem, servico));
 
         mockMvc.perform(finalizar(ordem.getId(), itemServico.getId()))
                 .andExpect(status().isConflict());
@@ -279,23 +268,19 @@ class OrdemServicoPecasIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    private Cliente criarCliente() {
+    private ClienteJpaEntity criarCliente() {
         return criarCliente("52998224725");
     }
 
-    private Cliente criarCliente(String documento) {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente teste decisão");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento(documento);
-        return clienteRepository.save(cliente);
+    private ClienteJpaEntity criarCliente(String documento) {
+        return clienteRepository.save(PersistenceTestFixtures.cliente("Cliente teste decisão", documento));
     }
 
-    private String decisao(Cliente cliente) {
+    private String decisao(ClienteJpaEntity cliente) {
         return decisao(cliente, cliente.getDocumento());
     }
 
-    private String decisao(Cliente cliente, String documento) {
+    private String decisao(ClienteJpaEntity cliente, String documento) {
         return "{\"tipoDocumento\":\"" + cliente.getTipoDocumento().name()
                 + "\",\"documento\":\"" + documento + "\"}";
     }
@@ -317,22 +302,11 @@ class OrdemServicoPecasIntegrationTest {
                         + ",\"duracaoMinutos\":30}]}");
     }
 
-    private Veiculo criarVeiculo(Cliente cliente, String placa) {
-        Veiculo veiculo = new Veiculo();
-        veiculo.setCliente(cliente);
-        veiculo.setPlaca(placa);
-        veiculo.setMarca("Teste");
-        veiculo.setModelo("Modelo");
-        veiculo.setAno(2024);
-        return veiculoRepository.save(veiculo);
+    private VeiculoJpaEntity criarVeiculo(ClienteJpaEntity cliente, String placa) {
+        return veiculoRepository.save(PersistenceTestFixtures.veiculo(cliente, placa));
     }
 
-    private PecaInsumo criarPeca(String nome, int estoque) {
-        PecaInsumo peca = new PecaInsumo();
-        peca.setNome(nome);
-        peca.setTipo(TipoPecaInsumo.PECA);
-        peca.setPrecoAtual(new BigDecimal("25.50"));
-        peca.setQuantidadeEstoque(estoque);
-        return pecaInsumoRepository.save(peca);
+    private PecaInsumoJpaEntity criarPeca(String nome, int estoque) {
+        return pecaInsumoRepository.save(PersistenceTestFixtures.peca(nome, "25.50", estoque));
     }
 }

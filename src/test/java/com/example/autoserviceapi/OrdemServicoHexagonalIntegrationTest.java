@@ -1,10 +1,10 @@
 package com.example.autoserviceapi;
 
-import com.example.autoserviceapi.domain.Cliente;
-import com.example.autoserviceapi.domain.Servico;
-import com.example.autoserviceapi.domain.Veiculo;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.OrdemServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.VeiculoJpaEntity;
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
-import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.repository.ClienteRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
 import com.example.autoserviceapi.repository.ServicoRepository;
@@ -53,25 +53,14 @@ class OrdemServicoHexagonalIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void abreBuscaEListaOrdensPeloFluxoDaAplicacao() throws Exception {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente fluxo hexagonal");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento("52998224725");
-        cliente = clienteRepository.save(cliente);
+        ClienteJpaEntity cliente = clienteRepository.save(
+                PersistenceTestFixtures.cliente("Cliente fluxo hexagonal", "52998224725"));
 
-        Veiculo veiculo = new Veiculo();
-        veiculo.setCliente(cliente);
-        veiculo.setPlaca("HEX1A01");
-        veiculo.setMarca("Teste");
-        veiculo.setModelo("Modelo");
-        veiculo.setAno(2024);
-        veiculo = veiculoRepository.save(veiculo);
+        VeiculoJpaEntity veiculo = veiculoRepository.save(PersistenceTestFixtures.veiculo(cliente, "HEX1A01"));
         Long veiculoId = veiculo.getId();
 
-        Servico servico = new Servico();
-        servico.setNome("Revisão hexagonal");
-        servico.setPrecoAtual(new BigDecimal("125.00"));
-        servico = servicoRepository.save(servico);
+        ServicoJpaEntity servico = servicoRepository.save(
+                PersistenceTestFixtures.servico("Revisão hexagonal", "125.00"));
 
         mockMvc.perform(post("/ordens-servico")
                         .with(csrf())
@@ -85,7 +74,7 @@ class OrdemServicoHexagonalIntegrationTest {
                 .andExpect(jsonPath("$.valorTotal").value(125.00));
         Long ordemId = ordemServicoRepository.findAllByOrderByIdAsc().stream()
                 .filter(ordem -> ordem.getVeiculo().getId().equals(veiculoId))
-                .map(ordem -> ordem.getId())
+                .map(OrdemServicoJpaEntity::getId)
                 .findFirst()
                 .orElseThrow();
 
