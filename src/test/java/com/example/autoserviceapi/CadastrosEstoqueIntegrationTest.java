@@ -120,11 +120,35 @@ class CadastrosEstoqueIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         Number servicoId = JsonPath.read(servicoJson, "$.servicoId");
 
+        mockMvc.perform(get("/servicos/{id}", servicoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.servicoId").value(servicoId.intValue()))
+                .andExpect(jsonPath("$.nome").value("Troca de óleo"));
+        mockMvc.perform(get("/servicos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].servicoId", hasItem(servicoId.intValue())));
+        mockMvc.perform(get("/servicos/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+        String servicoRemovivelJson = mockMvc.perform(post("/servicos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Serviço sem OS\",\"precoAtual\":50.00}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Number servicoRemovivelId = JsonPath.read(servicoRemovivelJson, "$.servicoId");
+        mockMvc.perform(delete("/servicos/{id}", servicoRemovivelId))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/servicos/{id}", servicoRemovivelId))
+                .andExpect(status().isNotFound());
+
         mockMvc.perform(put("/servicos/{id}", servicoId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Troca de óleo e filtro\",\"precoAtual\":145.75}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.precoAtual").value(145.75));
+        mockMvc.perform(put("/servicos/{id}", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Serviço inexistente\",\"precoAtual\":1.00}"))
+                .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/ordens-servico")
                         .contentType(MediaType.APPLICATION_JSON)
