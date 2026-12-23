@@ -1,11 +1,13 @@
 package com.example.autoserviceapi.adapter.out.persistence;
 
 import com.example.autoserviceapi.application.port.out.veiculo.BuscarVeiculoPorIdPort;
+import com.example.autoserviceapi.application.port.out.veiculo.DeletarVeiculoPort;
 import com.example.autoserviceapi.application.port.out.veiculo.ListarVeiculosPort;
 import com.example.autoserviceapi.application.port.out.veiculo.VeiculoCadastroPort;
 import com.example.autoserviceapi.application.port.out.veiculo.AtualizarVeiculoPort;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
+import com.example.autoserviceapi.exception.VeiculoVinculadoAOrdemException;
 import com.example.autoserviceapi.repository.VeiculoRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,7 +21,8 @@ public class VeiculoPersistenceAdapter implements
         VeiculoCadastroPort,
         BuscarVeiculoPorIdPort,
         ListarVeiculosPort,
-        AtualizarVeiculoPort {
+        AtualizarVeiculoPort,
+        DeletarVeiculoPort {
 
     private final VeiculoRepository veiculoRepository;
 
@@ -45,6 +48,23 @@ public class VeiculoPersistenceAdapter implements
     @Override
     public Veiculo salvarAlteracoes(Veiculo veiculo) {
         return salvarVeiculo(veiculo);
+    }
+
+    @Override
+    public void deletar(Veiculo veiculo) {
+        try {
+            veiculoRepository.delete(veiculo);
+            veiculoRepository.flush();
+        } catch (DataIntegrityViolationException erro) {
+            for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {
+                if (causa instanceof ConstraintViolationException violacao
+                        && "fk_os_veiculo_cliente".equals(violacao.getConstraintName())) {
+                    throw new VeiculoVinculadoAOrdemException(
+                            "O veículo possui ordens de serviço vinculadas.");
+                }
+            }
+            throw erro;
+        }
     }
 
     @Override
