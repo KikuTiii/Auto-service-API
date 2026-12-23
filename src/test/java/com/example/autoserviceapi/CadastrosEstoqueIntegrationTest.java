@@ -189,10 +189,46 @@ class CadastrosEstoqueIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         Number pecaId = JsonPath.read(pecaJson, "$.pecaInsumoId");
 
+        mockMvc.perform(get("/pecas-insumos/{id}", pecaId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Filtro teste estoque"));
+        mockMvc.perform(get("/pecas-insumos"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].pecaInsumoId", hasItem(pecaId.intValue())));
+        mockMvc.perform(get("/pecas-insumos/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/pecas-insumos/{id}", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Filtro atualizado","tipo":"INSUMO","precoAtual":35.00}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Filtro atualizado"))
+                .andExpect(jsonPath("$.tipo").value("INSUMO"))
+                .andExpect(jsonPath("$.quantidadeEstoque").value(0));
+        mockMvc.perform(put("/pecas-insumos/{id}", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Inexistente","tipo":"PECA","precoAtual":10.00}
+                                """))
+                .andExpect(status().isNotFound());
+
         mockMvc.perform(post("/pecas-insumos/{id}/estoque/entradas", pecaId)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":5}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quantidadeEstoque").value(5));
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/entradas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantidade\":2147483647}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/entradas", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantidade\":1}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/pecas-insumos/{id}/estoque/saidas", pecaId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantidade\":0}"))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(post("/pecas-insumos/{id}/estoque/saidas", pecaId)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"quantidade\":3}"))
                 .andExpect(status().isOk())
