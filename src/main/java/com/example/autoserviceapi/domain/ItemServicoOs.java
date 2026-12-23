@@ -1,40 +1,43 @@
 package com.example.autoserviceapi.domain;
 
-import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.util.Objects;
 
-@Entity
-@Table(name = "item_servico_os")
 public class ItemServicoOs {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "item_servico_id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ordem_servico_id", nullable = false)
     private OrdemServico ordemServico;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "servico_id", nullable = false)
     private Servico servico;
 
-    @Column(name = "preco_unitario_aplicado", nullable = false, precision = 12, scale = 2)
     private BigDecimal precoUnitarioAplicado;
 
-    @Column(name = "duracao_execucao_minutos")
     private Integer duracaoExecucaoMinutos;
 
-    protected ItemServicoOs() {
+    public ItemServicoOs() {
     }
 
     public ItemServicoOs(OrdemServico ordemServico, Servico servico) {
         this.ordemServico = Objects.requireNonNull(ordemServico);
         this.servico = Objects.requireNonNull(servico);
         this.precoUnitarioAplicado = Objects.requireNonNull(servico.getPrecoAtual());
+    }
+
+    public static ItemServicoOs reconstituir(
+            Long id,
+            OrdemServico ordemServico,
+            Servico servico,
+            BigDecimal precoUnitarioAplicado,
+            Integer duracaoExecucaoMinutos
+    ) {
+        ItemServicoOs item = new ItemServicoOs();
+        item.id = id;
+        item.ordemServico = ordemServico;
+        item.servico = servico;
+        item.precoUnitarioAplicado = precoUnitarioAplicado;
+        item.duracaoExecucaoMinutos = duracaoExecucaoMinutos;
+        return item;
     }
 
     public Long getId() {

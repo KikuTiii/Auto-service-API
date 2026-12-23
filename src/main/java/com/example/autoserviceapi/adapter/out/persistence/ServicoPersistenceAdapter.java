@@ -22,35 +22,37 @@ public class ServicoPersistenceAdapter implements
         DeletarServicoPort {
 
     private final ServicoRepository servicoRepository;
+    private final DomainPersistenceMapper mapper;
 
-    public ServicoPersistenceAdapter(ServicoRepository servicoRepository) {
+    public ServicoPersistenceAdapter(ServicoRepository servicoRepository, DomainPersistenceMapper mapper) {
         this.servicoRepository = servicoRepository;
+        this.mapper = mapper;
     }
 
     @Override
     public Servico salvar(Servico servico) {
-        return servicoRepository.saveAndFlush(servico);
+        return mapper.toDomain(servicoRepository.saveAndFlush(mapper.toEntity(servico)));
     }
 
     @Override
     public Optional<Servico> buscarPorId(Long servicoId) {
-        return servicoRepository.findById(servicoId);
+        return servicoRepository.findById(servicoId).map(mapper::toDomain);
     }
 
     @Override
     public Optional<Servico> buscarParaAlteracao(Long servicoId) {
-        return servicoRepository.findOneById(servicoId);
+        return servicoRepository.findOneById(servicoId).map(mapper::toDomain);
     }
 
     @Override
     public List<Servico> listarPorIdCrescente() {
-        return servicoRepository.findAllByOrderByIdAsc();
+        return servicoRepository.findAllByOrderByIdAsc().stream().map(mapper::toDomain).toList();
     }
 
     @Override
     public void deletar(Servico servico) {
         try {
-            servicoRepository.delete(servico);
+            servicoRepository.deleteById(servico.getId());
             servicoRepository.flush();
         } catch (DataIntegrityViolationException erro) {
             for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {

@@ -1,33 +1,21 @@
 package com.example.autoserviceapi.domain;
 
-import jakarta.persistence.*;
-
-@Entity
-@Table(name = "veiculo")
 public class Veiculo {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "veiculo_id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;
 
-    @Column(nullable = false, length = 7)
     private String placa;
 
-    @Column(nullable = false, length = 80)
     private String marca;
 
-    @Column(nullable = false, length = 80)
     private String modelo;
 
-    @Column(nullable = false)
     private Integer ano;
 
-
+    public Veiculo() {
+    }
 
     public Long getId() {
         return id;

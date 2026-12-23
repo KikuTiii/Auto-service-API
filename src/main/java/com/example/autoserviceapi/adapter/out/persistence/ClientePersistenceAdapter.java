@@ -6,6 +6,7 @@ import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteAtiv
 import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteParaAtualizacaoPort;
 import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteParaDesativacaoPort;
 import com.example.autoserviceapi.application.port.out.cliente.ListarClientesAtivosPort;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
 import com.example.autoserviceapi.domain.Cliente;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.exception.DocumentoDuplicadoException;
@@ -27,13 +28,19 @@ public class ClientePersistenceAdapter implements
         BuscarClienteParaDesativacaoPort {
 
     private final ClienteRepository clienteRepository;
+    private final DomainPersistenceMapper mapper;
 
-    public ClientePersistenceAdapter(ClienteRepository clienteRepository) {
+    public ClientePersistenceAdapter(ClienteRepository clienteRepository, DomainPersistenceMapper mapper) {
         this.clienteRepository = clienteRepository;
+        this.mapper = mapper;
     }
 
     @Override
-    public List<Cliente> listarClientesAtivosPorIdCrescente(){return clienteRepository.findAllByAtivoTrueOrderByIdAsc();}
+    public List<Cliente> listarClientesAtivosPorIdCrescente() {
+        return clienteRepository.findAllByAtivoTrueOrderByIdAsc().stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
 
     @Override
     public boolean existePorDocumento(String documento) {
@@ -42,28 +49,30 @@ public class ClientePersistenceAdapter implements
 
     @Override
     public Optional<Cliente> buscarAtivoPorId(Long id) {
-        return clienteRepository.findByIdAndAtivoTrue(id);
+        return clienteRepository.findByIdAndAtivoTrue(id).map(mapper::toDomain);
     }
 
     @Override
     public Optional<Cliente> buscarAtivoPorDocumento(TipoDocumento tipoDocumento, String documento) {
-        return clienteRepository.findByTipoDocumentoAndDocumentoAndAtivoTrue(tipoDocumento, documento);
+        return clienteRepository.findByTipoDocumentoAndDocumentoAndAtivoTrue(tipoDocumento, documento)
+                .map(mapper::toDomain);
     }
 
     @Override
     public Optional<Cliente> buscarParaAtualizacao(Long clienteId) {
-        return clienteRepository.findOneById(clienteId);
+        return clienteRepository.findOneById(clienteId).map(mapper::toDomain);
     }
 
     @Override
     public Optional<Cliente> buscarParaDesativacao(Long clienteId) {
-        return clienteRepository.findOneById(clienteId);
+        return clienteRepository.findOneById(clienteId).map(mapper::toDomain);
     }
 
     @Override
     public Cliente salvarCliente(Cliente cliente) {
         try {
-            return clienteRepository.saveAndFlush(cliente);
+            ClienteJpaEntity salvo = clienteRepository.saveAndFlush(mapper.toEntity(cliente));
+            return mapper.toDomain(salvo);
         } catch (DataIntegrityViolationException erro) {
             for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {
                 if (causa instanceof ConstraintViolationException violacao
