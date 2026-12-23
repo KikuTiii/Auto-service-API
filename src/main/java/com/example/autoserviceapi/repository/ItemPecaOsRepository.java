@@ -18,4 +18,6 @@ public interface ItemPecaOsRepository extends JpaRepository<ItemPecaOs, Long> {
     List<ItemPecaOs> buscarPorOrdens(List<Long> ordemIds);
 
     boolean existsByOrdemServicoIdAndPecaInsumoId(Long ordemServicoId, Long pecaInsumoId);
+
+    boolean existsByPecaInsumo_Id(Long pecaInsumoId);
 }
