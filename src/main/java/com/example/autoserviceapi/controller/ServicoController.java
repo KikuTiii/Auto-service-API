@@ -15,6 +15,7 @@ import com.example.autoserviceapi.dto.servico.ServicoResponse;
 import com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
+@Transactional
 @RequestMapping("/servicos")
 @Tag(name = "Serviços")
 @SecurityRequirement(name = "bearerAuth")
@@ -58,6 +60,7 @@ public class ServicoController {
                 new CadastrarServicoCommand(request.nome(), request.precoAtual())));
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public List<ServicoResponse> listar() {
         return listarServicosUseCase.listarServicos().stream()
@@ -65,6 +68,7 @@ public class ServicoController {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/tempos-medios")
     @Operation(summary = "Consultar tempo médio de execução por serviço",
             description = "Retorna a média em minutos e a quantidade de execuções finalizadas registradas para cada serviço.")
@@ -79,6 +83,7 @@ public class ServicoController {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public ServicoResponse buscarPorId(@PathVariable Long id) {
         return paraResponse(buscarServicoPorIdUseCase.buscarPorId(id));

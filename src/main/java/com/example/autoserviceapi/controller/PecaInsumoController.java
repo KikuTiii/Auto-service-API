@@ -17,6 +17,7 @@ import com.example.autoserviceapi.dto.pecaInsumo.MovimentarEstoqueRequest;
 import com.example.autoserviceapi.dto.pecaInsumo.PecaInsumoResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,6 +33,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
+@Transactional
 @RequestMapping("/pecas-insumos")
 @Tag(name = "Peças e insumos")
 @SecurityRequirement(name = "bearerAuth")
@@ -73,6 +75,7 @@ public class PecaInsumoController {
         )));
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public List<PecaInsumoResponse> listar() {
         return listarPecasInsumosUseCase.listar().stream()
@@ -80,6 +83,7 @@ public class PecaInsumoController {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public PecaInsumoResponse buscarPorId(@PathVariable Long id) {
         return paraResponse(buscarPecaInsumoPorIdUseCase.buscarPorId(id));

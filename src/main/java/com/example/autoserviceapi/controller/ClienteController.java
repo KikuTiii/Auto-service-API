@@ -16,6 +16,7 @@ import com.example.autoserviceapi.dto.cliente.ClienteResponse;
 import com.example.autoserviceapi.dto.cliente.CriarClienteRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
+@Transactional
 @RequestMapping("/clientes")
 @Tag(name = "Clientes")
 @SecurityRequirement(name = "bearerAuth")
@@ -61,12 +63,14 @@ public class ClienteController {
         return new ClienteResponse(cliente.clienteId(), cliente.nome(), cliente.tipoDocumento());
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public ClienteResponse buscarPorId(@PathVariable Long id) {
         ClienteEncontrado cliente = buscarClientePorIdUseCase.buscarClientePorId(id);
         return new ClienteResponse(cliente.clienteId(), cliente.nome(), cliente.tipoDocumento());
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public List<ClienteResponse> listar() {
         return listarClientesUseCase.listarClientes().stream()
