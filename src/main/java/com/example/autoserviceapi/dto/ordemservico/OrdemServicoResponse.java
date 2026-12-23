@@ -1,8 +1,6 @@
 package com.example.autoserviceapi.dto.ordemservico;
 
-import com.example.autoserviceapi.domain.ItemServicoOs;
-import com.example.autoserviceapi.domain.ItemPecaOs;
-import com.example.autoserviceapi.domain.OrdemServico;
+import com.example.autoserviceapi.application.port.in.ordemservico.OrdemServicoResultado;
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
 
 import java.math.BigDecimal;
@@ -22,42 +20,31 @@ public record OrdemServicoResponse(
         List<ItemServicoResponse> servicos,
         List<ItemPecaResponse> pecasInsumos
 ) {
-    public static OrdemServicoResponse fromEntity(
-            OrdemServico ordem,
-            List<ItemServicoOs> itens,
-            List<ItemPecaOs> itensPeca
-    ) {
-        BigDecimal valorServicos = itens.stream()
-                .map(ItemServicoOs::getPrecoUnitarioAplicado)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal valorPecas = itensPeca.stream()
-                .map(item -> item.getPrecoUnitarioAplicado().multiply(BigDecimal.valueOf(item.getQuantidade())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
+    public static OrdemServicoResponse fromResultado(OrdemServicoResultado resultado) {
         return new OrdemServicoResponse(
-                ordem.getId(),
-                ordem.getCliente().getId(),
-                ordem.getVeiculo().getId(),
-                ordem.getStatus(),
-                ordem.getDataSolicitacao(),
-                ordem.getInicioExecucao(),
-                ordem.getFimExecucao(),
-                ordem.getDataEntrega(),
-                valorServicos.add(valorPecas),
-                itens.stream()
+                resultado.ordemServicoId(),
+                resultado.clienteId(),
+                resultado.veiculoId(),
+                resultado.status(),
+                resultado.dataSolicitacao(),
+                resultado.inicioExecucao(),
+                resultado.fimExecucao(),
+                resultado.dataEntrega(),
+                resultado.valorTotal(),
+                resultado.servicos().stream()
                         .map(item -> new ItemServicoResponse(
-                                item.getServico().getId(),
-                                item.getServico().getNome(),
-                                item.getPrecoUnitarioAplicado(),
-                                item.getDuracaoExecucaoMinutos()))
+                                item.servicoId(),
+                                item.nome(),
+                                item.precoUnitarioAplicado(),
+                                item.duracaoExecucaoMinutos()))
                         .toList(),
-                itensPeca.stream()
+                resultado.pecasInsumos().stream()
                         .map(item -> new ItemPecaResponse(
-                                item.getPecaInsumo().getId(),
-                                item.getPecaInsumo().getNome(),
-                                item.getQuantidade(),
-                                item.getPrecoUnitarioAplicado(),
-                                item.getPrecoUnitarioAplicado().multiply(BigDecimal.valueOf(item.getQuantidade()))))
+                                item.pecaInsumoId(),
+                                item.nome(),
+                                item.quantidade(),
+                                item.precoUnitarioAplicado(),
+                                item.subtotal()))
                         .toList()
         );
     }
