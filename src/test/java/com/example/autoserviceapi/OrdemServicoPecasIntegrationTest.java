@@ -31,6 +31,7 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -133,6 +134,11 @@ class OrdemServicoPecasIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pecaInsumoId\":9223372036854775807,\"quantidade\":1}"))
                 .andExpect(status().isNotFound());
+
+        peca.setQuantidadeEstoque(0);
+        pecaInsumoRepository.saveAndFlush(peca);
+        mockMvc.perform(delete("/pecas-insumos/{id}", pecaId))
+                .andExpect(status().isConflict());
     }
 
     @Test

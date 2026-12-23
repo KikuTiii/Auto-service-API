@@ -1,10 +1,20 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.pecainsumo.AtualizarPecaInsumoCommand;
+import com.example.autoserviceapi.application.port.in.pecainsumo.AtualizarPecaInsumoUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.BuscarPecaInsumoPorIdUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.CadastrarPecaInsumoCommand;
+import com.example.autoserviceapi.application.port.in.pecainsumo.CadastrarPecaInsumoUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.DeletarPecaInsumoUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.ListarPecasInsumosUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.MovimentarEstoqueCommand;
+import com.example.autoserviceapi.application.port.in.pecainsumo.PecaInsumoDetalhe;
+import com.example.autoserviceapi.application.port.in.pecainsumo.RegistrarEntradaEstoqueUseCase;
+import com.example.autoserviceapi.application.port.in.pecainsumo.RegistrarSaidaEstoqueUseCase;
 import com.example.autoserviceapi.dto.pecaInsumo.AtualizarPecaInsumoRequest;
 import com.example.autoserviceapi.dto.pecaInsumo.CriarPecaInsumoRequest;
 import com.example.autoserviceapi.dto.pecaInsumo.MovimentarEstoqueRequest;
 import com.example.autoserviceapi.dto.pecaInsumo.PecaInsumoResponse;
-import com.example.autoserviceapi.service.PecaInsumoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,26 +37,52 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @SecurityRequirement(name = "bearerAuth")
 public class PecaInsumoController {
 
-    private final PecaInsumoService pecaInsumoService;
+    private final CadastrarPecaInsumoUseCase cadastrarPecaInsumoUseCase;
+    private final ListarPecasInsumosUseCase listarPecasInsumosUseCase;
+    private final BuscarPecaInsumoPorIdUseCase buscarPecaInsumoPorIdUseCase;
+    private final AtualizarPecaInsumoUseCase atualizarPecaInsumoUseCase;
+    private final DeletarPecaInsumoUseCase deletarPecaInsumoUseCase;
+    private final RegistrarEntradaEstoqueUseCase registrarEntradaEstoqueUseCase;
+    private final RegistrarSaidaEstoqueUseCase registrarSaidaEstoqueUseCase;
 
-    public PecaInsumoController(PecaInsumoService pecaInsumoService) {
-        this.pecaInsumoService = pecaInsumoService;
+    public PecaInsumoController(
+            CadastrarPecaInsumoUseCase cadastrarPecaInsumoUseCase,
+            ListarPecasInsumosUseCase listarPecasInsumosUseCase,
+            BuscarPecaInsumoPorIdUseCase buscarPecaInsumoPorIdUseCase,
+            AtualizarPecaInsumoUseCase atualizarPecaInsumoUseCase,
+            DeletarPecaInsumoUseCase deletarPecaInsumoUseCase,
+            RegistrarEntradaEstoqueUseCase registrarEntradaEstoqueUseCase,
+            RegistrarSaidaEstoqueUseCase registrarSaidaEstoqueUseCase
+    ) {
+        this.cadastrarPecaInsumoUseCase = cadastrarPecaInsumoUseCase;
+        this.listarPecasInsumosUseCase = listarPecasInsumosUseCase;
+        this.buscarPecaInsumoPorIdUseCase = buscarPecaInsumoPorIdUseCase;
+        this.atualizarPecaInsumoUseCase = atualizarPecaInsumoUseCase;
+        this.deletarPecaInsumoUseCase = deletarPecaInsumoUseCase;
+        this.registrarEntradaEstoqueUseCase = registrarEntradaEstoqueUseCase;
+        this.registrarSaidaEstoqueUseCase = registrarSaidaEstoqueUseCase;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PecaInsumoResponse cadastrar(@Valid @RequestBody CriarPecaInsumoRequest request) {
-        return pecaInsumoService.cadastrar(request);
+        return paraResponse(cadastrarPecaInsumoUseCase.cadastrar(new CadastrarPecaInsumoCommand(
+                request.nome(),
+                request.tipo(),
+                request.precoAtual()
+        )));
     }
 
     @GetMapping
     public List<PecaInsumoResponse> listar() {
-        return pecaInsumoService.listar();
+        return listarPecasInsumosUseCase.listar().stream()
+                .map(this::paraResponse)
+                .toList();
     }
 
     @GetMapping("/{id}")
     public PecaInsumoResponse buscarPorId(@PathVariable Long id) {
-        return pecaInsumoService.buscarPorId(id);
+        return paraResponse(buscarPecaInsumoPorIdUseCase.buscarPorId(id));
     }
 
     @PutMapping("/{id}")
@@ -54,13 +90,18 @@ public class PecaInsumoController {
             @PathVariable Long id,
             @Valid @RequestBody AtualizarPecaInsumoRequest request
     ) {
-        return pecaInsumoService.atualizar(id, request);
+        return paraResponse(atualizarPecaInsumoUseCase.atualizar(new AtualizarPecaInsumoCommand(
+                id,
+                request.nome(),
+                request.tipo(),
+                request.precoAtual()
+        )));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletar(@PathVariable Long id) {
-        pecaInsumoService.deletar(id);
+        deletarPecaInsumoUseCase.deletar(id);
     }
 
     @PostMapping("/{id}/estoque/entradas")
@@ -68,7 +109,8 @@ public class PecaInsumoController {
             @PathVariable Long id,
             @Valid @RequestBody MovimentarEstoqueRequest request
     ) {
-        return pecaInsumoService.registrarEntrada(id, request.quantidade());
+        return paraResponse(registrarEntradaEstoqueUseCase.registrarEntrada(
+                new MovimentarEstoqueCommand(id, request.quantidade())));
     }
 
     @PostMapping("/{id}/estoque/saidas")
@@ -76,6 +118,17 @@ public class PecaInsumoController {
             @PathVariable Long id,
             @Valid @RequestBody MovimentarEstoqueRequest request
     ) {
-        return pecaInsumoService.registrarSaida(id, request.quantidade());
+        return paraResponse(registrarSaidaEstoqueUseCase.registrarSaida(
+                new MovimentarEstoqueCommand(id, request.quantidade())));
+    }
+
+    private PecaInsumoResponse paraResponse(PecaInsumoDetalhe item) {
+        return new PecaInsumoResponse(
+                item.pecaInsumoId(),
+                item.nome(),
+                item.tipo(),
+                item.precoAtual(),
+                item.quantidadeEstoque()
+        );
     }
 }

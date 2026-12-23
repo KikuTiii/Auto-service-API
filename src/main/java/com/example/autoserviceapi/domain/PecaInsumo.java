@@ -69,6 +69,17 @@ public class PecaInsumo {
         this.quantidadeEstoque = quantidadeEstoque;
     }
 
+    public void registrarEntrada(int quantidade) {
+        if (quantidade <= 0) {
+            throw new MovimentacaoEstoqueException("A quantidade de entrada deve ser maior que zero.");
+        }
+        long novoSaldo = (long) quantidadeEstoque + quantidade;
+        if (novoSaldo > Integer.MAX_VALUE) {
+            throw new MovimentacaoEstoqueException("A entrada excede o saldo máximo permitido.");
+        }
+        this.quantidadeEstoque = (int) novoSaldo;
+    }
+
     public void registrarSaida(int quantidade) {
         validarSaida(quantidade);
         this.quantidadeEstoque -= quantidade;
