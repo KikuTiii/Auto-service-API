@@ -5,10 +5,7 @@ import com.example.autoserviceapi.application.port.in.veiculo.VeiculoEncontrado;
 import com.example.autoserviceapi.application.port.out.veiculo.BuscarVeiculoPorIdPort;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class BuscarVeiculoPorIdUseCaseImpl implements BuscarVeiculoPorIdUseCase {
 
     private final BuscarVeiculoPorIdPort buscarVeiculoPorIdPort;
@@ -18,7 +15,6 @@ public class BuscarVeiculoPorIdUseCaseImpl implements BuscarVeiculoPorIdUseCase 
     }
 
     @Override
-    @Transactional(readOnly = true)
     public VeiculoEncontrado buscarVeiculoPorId(Long id) {
         return buscarVeiculoPorIdPort.buscarPorId(id)
                 .map(this::paraVeiculoEncontrado)

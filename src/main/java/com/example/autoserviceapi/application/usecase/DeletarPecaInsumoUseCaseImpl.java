@@ -8,10 +8,7 @@ import com.example.autoserviceapi.domain.PecaInsumo;
 import com.example.autoserviceapi.exception.PecaInsumoComEstoqueException;
 import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
 import com.example.autoserviceapi.exception.PecaInsumoVinculadoAOrdemException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class DeletarPecaInsumoUseCaseImpl implements DeletarPecaInsumoUseCase {
 
     private final BuscarPecaInsumoPort buscarPecaInsumoPort;
@@ -29,7 +26,6 @@ public class DeletarPecaInsumoUseCaseImpl implements DeletarPecaInsumoUseCase {
     }
 
     @Override
-    @Transactional
     public void deletar(Long pecaInsumoId) {
         PecaInsumo item = buscarPecaInsumoPort.buscarParaAlteracao(pecaInsumoId)
                 .orElseThrow(() -> new PecaInsumoNaoEncontradoException(pecaInsumoId));

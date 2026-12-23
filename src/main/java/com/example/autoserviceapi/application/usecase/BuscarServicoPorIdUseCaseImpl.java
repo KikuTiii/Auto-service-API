@@ -4,10 +4,7 @@ import com.example.autoserviceapi.application.port.in.servico.BuscarServicoPorId
 import com.example.autoserviceapi.application.port.in.servico.ServicoDetalhe;
 import com.example.autoserviceapi.application.port.out.servico.BuscarServicoPort;
 import com.example.autoserviceapi.exception.ServicoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class BuscarServicoPorIdUseCaseImpl implements BuscarServicoPorIdUseCase {
 
     private final BuscarServicoPort buscarServicoPort;
@@ -17,7 +14,6 @@ public class BuscarServicoPorIdUseCaseImpl implements BuscarServicoPorIdUseCase 
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ServicoDetalhe buscarPorId(Long servicoId) {
         return buscarServicoPort.buscarPorId(servicoId)
                 .map(servico -> new ServicoDetalhe(

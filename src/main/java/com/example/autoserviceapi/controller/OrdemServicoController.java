@@ -10,6 +10,7 @@ import com.example.autoserviceapi.dto.ordemservico.OrdemServicoResponse;
 import com.example.autoserviceapi.dto.ordemservico.FinalizarExecucaoRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -20,6 +21,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
+@Transactional
 @RequestMapping("/ordens-servico")
 @Tag(name = "Ordens de serviço")
 @SecurityRequirement(name = "bearerAuth")
@@ -98,6 +100,7 @@ public class OrdemServicoController {
                 new AdicionarPecaOrdemServicoCommand(id, request.pecaInsumoId(), request.quantidade())));
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public List<OrdemServicoResponse> listar(@AuthenticationPrincipal Jwt jwt) {
         return ordemServicoUseCase.listar(clienteId(jwt)).stream()
@@ -105,6 +108,7 @@ public class OrdemServicoController {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public OrdemServicoResponse buscarPorId(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         return OrdemServicoResponse.fromResultado(ordemServicoUseCase.buscarPorId(id, clienteId(jwt)));

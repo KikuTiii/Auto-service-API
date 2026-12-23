@@ -7,10 +7,7 @@ import com.example.autoserviceapi.application.port.out.pecainsumo.BuscarPecaInsu
 import com.example.autoserviceapi.application.port.out.pecainsumo.SalvarPecaInsumoPort;
 import com.example.autoserviceapi.domain.PecaInsumo;
 import com.example.autoserviceapi.exception.PecaInsumoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class AtualizarPecaInsumoUseCaseImpl implements AtualizarPecaInsumoUseCase {
 
     private final BuscarPecaInsumoPort buscarPecaInsumoPort;
@@ -25,7 +22,6 @@ public class AtualizarPecaInsumoUseCaseImpl implements AtualizarPecaInsumoUseCas
     }
 
     @Override
-    @Transactional
     public PecaInsumoDetalhe atualizar(AtualizarPecaInsumoCommand command) {
         PecaInsumo item = buscarPecaInsumoPort.buscarParaAlteracao(command.pecaInsumoId())
                 .orElseThrow(() -> new PecaInsumoNaoEncontradoException(command.pecaInsumoId()));

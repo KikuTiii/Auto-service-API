@@ -1,11 +1,11 @@
 package com.example.autoserviceapi;
 
-import com.example.autoserviceapi.domain.Cliente;
-import com.example.autoserviceapi.domain.ItemServicoOs;
-import com.example.autoserviceapi.domain.OrdemServico;
-import com.example.autoserviceapi.domain.Servico;
-import com.example.autoserviceapi.domain.Veiculo;
-import com.example.autoserviceapi.domain.enums.TipoDocumento;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ItemServicoOsJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.OrdemServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ServicoJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.VeiculoJpaEntity;
+import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
 import com.example.autoserviceapi.repository.ClienteRepository;
 import com.example.autoserviceapi.repository.ItemServicoOsRepository;
 import com.example.autoserviceapi.repository.OrdemServicoRepository;
@@ -42,16 +42,11 @@ class TempoMedioServicoIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void calculaMediaPorServicoUsandoDuracoesRegistradasAoFinalizarCadaOs() throws Exception {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente média de serviço");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento("52998224725");
-        cliente = clienteRepository.save(cliente);
+        ClienteJpaEntity cliente = clienteRepository.save(
+                PersistenceTestFixtures.cliente("Cliente média de serviço", "52998224725"));
 
-        Servico servico = new Servico();
-        servico.setNome("Alinhamento - teste média");
-        servico.setPrecoAtual(new BigDecimal("80.00"));
-        servico = servicoRepository.save(servico);
+        ServicoJpaEntity servico = servicoRepository.save(
+                PersistenceTestFixtures.servico("Alinhamento - teste média", "80.00"));
 
         Long primeiroItemId = criarItemEmExecucao(cliente, servico, "TST2A01");
         Long segundoItemId = criarItemEmExecucao(cliente, servico, "TST2A02");
@@ -76,15 +71,10 @@ class TempoMedioServicoIntegrationTest {
     @Transactional
     @WithMockUser(roles = "ADMIN")
     void finalizarExigeUmaDuracaoPositivaParaCadaItemDaOs() throws Exception {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente validação duração");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento("52998224725");
-        cliente = clienteRepository.save(cliente);
-        Servico servico = new Servico();
-        servico.setNome("Troca filtro - teste duração");
-        servico.setPrecoAtual(new BigDecimal("45.00"));
-        servico = servicoRepository.save(servico);
+        ClienteJpaEntity cliente = clienteRepository.save(
+                PersistenceTestFixtures.cliente("Cliente validação duração", "52998224725"));
+        ServicoJpaEntity servico = servicoRepository.save(
+                PersistenceTestFixtures.servico("Troca filtro - teste duração", "45.00"));
         Long itemId = criarItemEmExecucao(cliente, servico, "TST2A03");
 
         mockMvc.perform(post("/ordens-servico/{id}/finalizar", itemServicoOsRepository.findById(itemId)
@@ -101,20 +91,11 @@ class TempoMedioServicoIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    private Long criarItemEmExecucao(Cliente cliente, Servico servico, String placa) {
-        Veiculo veiculo = new Veiculo();
-        veiculo.setCliente(cliente);
-        veiculo.setPlaca(placa);
-        veiculo.setMarca("Teste");
-        veiculo.setModelo("Modelo");
-        veiculo.setAno(2024);
-        veiculo = veiculoRepository.save(veiculo);
-
-        OrdemServico ordem = ordemServicoRepository.save(new OrdemServico(veiculo));
-        ordem.iniciarDiagnostico();
-        ordem.concluirDiagnostico();
-        ordem.aprovarOrcamento();
-        return itemServicoOsRepository.save(new ItemServicoOs(ordem, servico)).getId();
+    private Long criarItemEmExecucao(ClienteJpaEntity cliente, ServicoJpaEntity servico, String placa) {
+        VeiculoJpaEntity veiculo = veiculoRepository.save(PersistenceTestFixtures.veiculo(cliente, placa));
+        OrdemServicoJpaEntity ordem = ordemServicoRepository.save(
+                PersistenceTestFixtures.ordem(veiculo, StatusOrdemServico.EM_EXECUCAO));
+        return itemServicoOsRepository.save(PersistenceTestFixtures.itemServico(ordem, servico)).getId();
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder finalizar(

@@ -1,15 +1,15 @@
 package com.example.autoserviceapi.repository;
 
-import com.example.autoserviceapi.domain.Veiculo;
+import com.example.autoserviceapi.adapter.out.persistence.entity.VeiculoJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface VeiculoRepository extends JpaRepository<Veiculo, Long> {
+public interface VeiculoRepository extends JpaRepository<VeiculoJpaEntity, Long> {
 
     boolean existsByPlaca(String placa);
 
-    List<Veiculo> findAllByOrderByIdAsc();
+    List<VeiculoJpaEntity> findAllByOrderByIdAsc();
 
-    List<Veiculo> id(Long id);
+    List<VeiculoJpaEntity> id(Long id);
 }

@@ -2,50 +2,33 @@ package com.example.autoserviceapi.domain;
 
 import com.example.autoserviceapi.domain.enums.StatusOrdemServico;
 import com.example.autoserviceapi.exception.TransicaoOrdemServicoInvalidaException;
-import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "ordem_servico")
 public class OrdemServico {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ordem_servico_id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "veiculo_id", nullable = false)
     private Veiculo veiculo;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 24)
     private StatusOrdemServico status;
 
-    @Column(name = "data_solicitacao", nullable = false)
     private Instant dataSolicitacao;
 
-    @Column(name = "inicio_execucao")
     private Instant inicioExecucao;
 
-    @Column(name = "fim_execucao")
     private Instant fimExecucao;
 
-    @Column(name = "data_entrega")
     private Instant dataEntrega;
 
-    @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPecaOs> itensPeca = new ArrayList<>();
 
-    protected OrdemServico() {
+    public OrdemServico() {
     }
 
     public void iniciarDiagnostico() {
@@ -119,6 +102,32 @@ public class OrdemServico {
         this.cliente = Objects.requireNonNull(veiculo.getCliente(), "O veículo precisa ter um cliente.");
         this.status = StatusOrdemServico.RECEBIDA;
         this.dataSolicitacao = Instant.now();
+    }
+
+    public static OrdemServico reconstituir(
+            Long id,
+            Cliente cliente,
+            Veiculo veiculo,
+            StatusOrdemServico status,
+            Instant dataSolicitacao,
+            Instant inicioExecucao,
+            Instant fimExecucao,
+            Instant dataEntrega
+    ) {
+        OrdemServico ordem = new OrdemServico();
+        ordem.id = id;
+        ordem.cliente = cliente;
+        ordem.veiculo = veiculo;
+        ordem.status = status;
+        ordem.dataSolicitacao = dataSolicitacao;
+        ordem.inicioExecucao = inicioExecucao;
+        ordem.fimExecucao = fimExecucao;
+        ordem.dataEntrega = dataEntrega;
+        return ordem;
+    }
+
+    public void restaurarItensPeca(List<ItemPecaOs> itens) {
+        this.itensPeca = new ArrayList<>(itens);
     }
 
     public Long getId() {

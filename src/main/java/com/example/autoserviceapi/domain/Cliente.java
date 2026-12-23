@@ -1,31 +1,37 @@
 package com.example.autoserviceapi.domain;
 
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
-import jakarta.persistence.*;
 
-@Entity
-@Table(name = "cliente")
 public class Cliente {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "cliente_id")
     private Long id;
 
-    @Column(nullable = false, length = 150)
     private String nome;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_documento", nullable = false, length = 4)
     private TipoDocumento tipoDocumento;
 
-    @Column(nullable = false, length = 14)
     private String documento;
 
-    @Column(nullable = false)
     private boolean ativo = true;
 
+    public Cliente() {
+    }
 
+    public static Cliente reconstituir(
+            Long id,
+            String nome,
+            TipoDocumento tipoDocumento,
+            String documento,
+            boolean ativo
+    ) {
+        Cliente cliente = new Cliente();
+        cliente.id = id;
+        cliente.nome = nome;
+        cliente.tipoDocumento = tipoDocumento;
+        cliente.documento = documento;
+        cliente.ativo = ativo;
+        return cliente;
+    }
 
     public Long getId() {
         return id;

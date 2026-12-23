@@ -1,7 +1,7 @@
 package com.example.autoserviceapi;
 
-import com.example.autoserviceapi.domain.Cliente;
-import com.example.autoserviceapi.domain.Usuario;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.UsuarioJpaEntity;
 import com.example.autoserviceapi.domain.enums.PapelUsuario;
 import com.example.autoserviceapi.domain.enums.TipoDocumento;
 import com.example.autoserviceapi.repository.ClienteRepository;
@@ -13,12 +13,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,8 +33,8 @@ class SecurityJwtIntegrationTest {
     @Test
     @Transactional
     void loginEmiteJwtValidoEProtegeRotasAdministrativas() throws Exception {
-        usuarioRepository.save(new Usuario("admin-security-test", passwordEncoder.encode("SenhaForteTeste123!"),
-                PapelUsuario.ADMIN, null));
+        usuarioRepository.save(PersistenceTestFixtures.usuario(
+                "admin-security-test", passwordEncoder.encode("SenhaForteTeste123!"), PapelUsuario.ADMIN, null));
 
         String token = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -56,13 +56,10 @@ class SecurityJwtIntegrationTest {
     @Test
     @Transactional
     void clienteAutenticadoNaoAcessaOperacaoAdministrativa() throws Exception {
-        Cliente cliente = new Cliente();
-        cliente.setNome("Cliente security test");
-        cliente.setTipoDocumento(TipoDocumento.CPF);
-        cliente.setDocumento("52998224725");
+        ClienteJpaEntity cliente = PersistenceTestFixtures.cliente("Cliente security test", "52998224725");
         cliente = clienteRepository.save(cliente);
-        usuarioRepository.save(new Usuario("cliente-security-test", passwordEncoder.encode("SenhaForteTeste123!"),
-                PapelUsuario.CLIENTE, cliente));
+        usuarioRepository.save(PersistenceTestFixtures.usuario(
+                "cliente-security-test", passwordEncoder.encode("SenhaForteTeste123!"), PapelUsuario.CLIENTE, cliente));
 
         String response = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -83,6 +80,54 @@ class SecurityJwtIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"inexistente\",\"password\":\"senha-incorreta\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @Transactional
+    @WithMockUser(roles = "ADMIN")
+    void criaContaDeClienteERejeitaContasDuplicadas() throws Exception {
+        ClienteJpaEntity cliente = clienteRepository.save(
+                PersistenceTestFixtures.cliente("Cliente provisionamento", "52998224725"));
+        Long clienteId = cliente.getId();
+
+        mockMvc.perform(post("/auth/clientes/{clienteId}/conta", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"cliente-provisionado","password":"SenhaForteTeste123!"}
+                                """))
+                .andExpect(status().isCreated());
+
+        UsuarioJpaEntity usuario = usuarioRepository.findByUsernameIgnoreCase("cliente-provisionado").orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(PapelUsuario.CLIENTE, usuario.getPapel());
+        org.junit.jupiter.api.Assertions.assertTrue(
+                passwordEncoder.matches("SenhaForteTeste123!", usuario.getSenhaHash()));
+
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":" cliente-provisionado ","password":"SenhaForteTeste123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+
+        mockMvc.perform(post("/auth/clientes/{clienteId}/conta", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"cliente-provisionado","password":"OutraSenhaForte123!"}
+                                """))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/auth/clientes/{clienteId}/conta", clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"outro-username","password":"OutraSenhaForte123!"}
+                                """))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/auth/clientes/{clienteId}/conta", Long.MAX_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"cliente-inexistente","password":"SenhaForteTeste123!"}
+                                """))
+                .andExpect(status().isNotFound());
     }
 
     @Test

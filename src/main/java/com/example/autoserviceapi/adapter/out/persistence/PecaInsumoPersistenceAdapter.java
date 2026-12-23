@@ -22,35 +22,40 @@ public class PecaInsumoPersistenceAdapter implements
         DeletarPecaInsumoPort {
 
     private final PecaInsumoRepository pecaInsumoRepository;
+    private final DomainPersistenceMapper mapper;
 
-    public PecaInsumoPersistenceAdapter(PecaInsumoRepository pecaInsumoRepository) {
+    public PecaInsumoPersistenceAdapter(
+            PecaInsumoRepository pecaInsumoRepository,
+            DomainPersistenceMapper mapper
+    ) {
         this.pecaInsumoRepository = pecaInsumoRepository;
+        this.mapper = mapper;
     }
 
     @Override
     public PecaInsumo salvar(PecaInsumo pecaInsumo) {
-        return pecaInsumoRepository.saveAndFlush(pecaInsumo);
+        return mapper.toDomain(pecaInsumoRepository.saveAndFlush(mapper.toEntity(pecaInsumo)));
     }
 
     @Override
     public Optional<PecaInsumo> buscarPorId(Long pecaInsumoId) {
-        return pecaInsumoRepository.findById(pecaInsumoId);
+        return pecaInsumoRepository.findById(pecaInsumoId).map(mapper::toDomain);
     }
 
     @Override
     public Optional<PecaInsumo> buscarParaAlteracao(Long pecaInsumoId) {
-        return pecaInsumoRepository.findOneById(pecaInsumoId);
+        return pecaInsumoRepository.findOneById(pecaInsumoId).map(mapper::toDomain);
     }
 
     @Override
     public List<PecaInsumo> listarPorIdCrescente() {
-        return pecaInsumoRepository.findAllByOrderByIdAsc();
+        return pecaInsumoRepository.findAllByOrderByIdAsc().stream().map(mapper::toDomain).toList();
     }
 
     @Override
     public void deletar(PecaInsumo pecaInsumo) {
         try {
-            pecaInsumoRepository.delete(pecaInsumo);
+            pecaInsumoRepository.deleteById(pecaInsumo.getId());
             pecaInsumoRepository.flush();
         } catch (DataIntegrityViolationException erro) {
             for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {

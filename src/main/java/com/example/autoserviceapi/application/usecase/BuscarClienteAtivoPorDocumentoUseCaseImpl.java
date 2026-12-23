@@ -5,10 +5,7 @@ import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorDo
 import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteAtivoPorDocumentoPort;
 import com.example.autoserviceapi.domain.ValidadorDocumentoCliente;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class BuscarClienteAtivoPorDocumentoUseCaseImpl implements BuscarClienteAtivoPorDocumentoUseCase {
 
     private final BuscarClienteAtivoPorDocumentoPort buscarClienteAtivoPorDocumentoPort;
@@ -20,7 +17,6 @@ public class BuscarClienteAtivoPorDocumentoUseCaseImpl implements BuscarClienteA
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Long buscarClienteId(BuscarClientePorDocumentoCommand command) {
         String documento = ValidadorDocumentoCliente.normalizarEValidar(
                 command.tipoDocumento(), command.documento());

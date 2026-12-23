@@ -4,9 +4,7 @@ import com.example.autoserviceapi.application.port.in.cliente.BuscarClientePorId
 import com.example.autoserviceapi.application.port.in.cliente.ClienteEncontrado;
 import com.example.autoserviceapi.application.port.out.cliente.BuscarClienteAtivoPorIdPort;
 import com.example.autoserviceapi.exception.ClienteNaoEncontradoException;
-import org.springframework.stereotype.Service;
 
-@Service
 public class BuscarClienteAtivoPorIdUseCaseImpl implements BuscarClientePorIdUseCase {
 
     private final BuscarClienteAtivoPorIdPort buscarClienteAtivoPorIdPort;

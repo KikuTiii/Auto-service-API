@@ -10,10 +10,7 @@ import com.example.autoserviceapi.domain.ValidadorPlacaVeiculo;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
 import com.example.autoserviceapi.exception.VeiculoNaoEncontradoException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class AtualizarVeiculoUseCaseImpl implements AtualizarVeiculoUseCase {
 
     private final BuscarVeiculoPorIdPort buscarVeiculoPorIdPort;
@@ -31,7 +28,6 @@ public class AtualizarVeiculoUseCaseImpl implements AtualizarVeiculoUseCase {
     }
 
     @Override
-    @Transactional
     public VeiculoAtualizado atualizar(AtualizarVeiculoCommand command) {
         Veiculo veiculo = buscarVeiculoPorIdPort.buscarPorId(command.veiculoId())
                 .orElseThrow(() -> new VeiculoNaoEncontradoException(command.veiculoId()));

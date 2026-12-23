@@ -2,32 +2,24 @@ package com.example.autoserviceapi.domain;
 
 import com.example.autoserviceapi.domain.enums.TipoPecaInsumo;
 import com.example.autoserviceapi.exception.MovimentacaoEstoqueException;
-import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
-@Entity
-@Table(name = "peca_insumo")
 public class PecaInsumo {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "peca_insumo_id")
     private Long id;
 
-    @Column(nullable = false, length = 150)
     private String nome;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 6)
     private TipoPecaInsumo tipo;
 
-    @Column(name = "preco_atual", nullable = false, precision = 12, scale = 2)
     private BigDecimal precoAtual;
 
-    @Column(name = "quantidade_estoque", nullable = false)
     private Integer quantidadeEstoque = 0;
 
+
+    public PecaInsumo() {
+    }
 
     public Long getId() {
         return id;

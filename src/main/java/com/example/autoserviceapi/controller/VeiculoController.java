@@ -12,6 +12,7 @@ import com.example.autoserviceapi.dto.veiculo.CriarVeiculoRequest;
 import com.example.autoserviceapi.dto.veiculo.VeiculoResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
+@Transactional
 @RequestMapping("/veiculos")
 @Tag(name = "Veículos")
 @SecurityRequirement(name = "bearerAuth")
@@ -65,6 +67,7 @@ public class VeiculoController {
         );
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
     public VeiculoResponse buscarPorId(@PathVariable Long id) {
         var encontrado = buscarVeiculoPorIdUseCase.buscarVeiculoPorId(id);
@@ -78,6 +81,7 @@ public class VeiculoController {
         );
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public List<VeiculoResponse> listar() {
         return listarVeiculosUseCase.listarVeiculos().stream()

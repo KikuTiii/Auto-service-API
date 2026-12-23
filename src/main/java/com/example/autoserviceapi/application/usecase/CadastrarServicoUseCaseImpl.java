@@ -5,9 +5,7 @@ import com.example.autoserviceapi.application.port.in.servico.CadastrarServicoUs
 import com.example.autoserviceapi.application.port.in.servico.ServicoDetalhe;
 import com.example.autoserviceapi.application.port.out.servico.SalvarServicoPort;
 import com.example.autoserviceapi.domain.Servico;
-import org.springframework.stereotype.Service;
 
-@Service
 public class CadastrarServicoUseCaseImpl implements CadastrarServicoUseCase {
 
     private final SalvarServicoPort salvarServicoPort;

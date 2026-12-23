@@ -5,10 +5,14 @@ import com.example.autoserviceapi.application.port.out.veiculo.DeletarVeiculoPor
 import com.example.autoserviceapi.application.port.out.veiculo.ListarVeiculosPort;
 import com.example.autoserviceapi.application.port.out.veiculo.VeiculoCadastroPort;
 import com.example.autoserviceapi.application.port.out.veiculo.AtualizarVeiculoPort;
+import com.example.autoserviceapi.adapter.out.persistence.entity.ClienteJpaEntity;
+import com.example.autoserviceapi.adapter.out.persistence.entity.VeiculoJpaEntity;
 import com.example.autoserviceapi.domain.Veiculo;
 import com.example.autoserviceapi.exception.PlacaDuplicadaException;
 import com.example.autoserviceapi.exception.VeiculoVinculadoAOrdemException;
 import com.example.autoserviceapi.repository.VeiculoRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
@@ -25,9 +29,14 @@ public class VeiculoPersistenceAdapter implements
         DeletarVeiculoPort {
 
     private final VeiculoRepository veiculoRepository;
+    private final DomainPersistenceMapper mapper;
 
-    public VeiculoPersistenceAdapter(VeiculoRepository veiculoRepository) {
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public VeiculoPersistenceAdapter(VeiculoRepository veiculoRepository, DomainPersistenceMapper mapper) {
         this.veiculoRepository = veiculoRepository;
+        this.mapper = mapper;
     }
 
     @Override
@@ -37,12 +46,12 @@ public class VeiculoPersistenceAdapter implements
 
     @Override
     public Optional<Veiculo> buscarPorId(Long id) {
-        return veiculoRepository.findById(id);
+        return veiculoRepository.findById(id).map(mapper::toDomain);
     }
 
     @Override
     public List<Veiculo> listarPorIdCrescente() {
-        return veiculoRepository.findAllByOrderByIdAsc();
+        return veiculoRepository.findAllByOrderByIdAsc().stream().map(mapper::toDomain).toList();
     }
 
     @Override
@@ -53,7 +62,7 @@ public class VeiculoPersistenceAdapter implements
     @Override
     public void deletar(Veiculo veiculo) {
         try {
-            veiculoRepository.delete(veiculo);
+            veiculoRepository.deleteById(veiculo.getId());
             veiculoRepository.flush();
         } catch (DataIntegrityViolationException erro) {
             for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {
@@ -70,7 +79,10 @@ public class VeiculoPersistenceAdapter implements
     @Override
     public Veiculo salvarVeiculo(Veiculo veiculo) {
         try {
-            return veiculoRepository.saveAndFlush(veiculo);
+            ClienteJpaEntity cliente = entityManager.getReference(
+                    ClienteJpaEntity.class, veiculo.getCliente().getId());
+            VeiculoJpaEntity salvo = veiculoRepository.saveAndFlush(mapper.toEntity(veiculo, cliente));
+            return mapper.toDomain(salvo);
         } catch (DataIntegrityViolationException erro) {
             for (Throwable causa = erro.getCause(); causa != null; causa = causa.getCause()) {
                 if (causa instanceof ConstraintViolationException violacao

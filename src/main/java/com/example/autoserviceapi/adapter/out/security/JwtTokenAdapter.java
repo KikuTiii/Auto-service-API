@@ -1,22 +1,29 @@
-package com.example.autoserviceapi.service;
+package com.example.autoserviceapi.adapter.out.security;
 
+import com.example.autoserviceapi.application.port.out.auth.EmitirTokenPort;
 import com.example.autoserviceapi.domain.Usuario;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
-@Service
-public class TokenService {
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Component
+public class JwtTokenAdapter implements EmitirTokenPort {
+
     private final JwtEncoder encoder;
-    public TokenService(JwtEncoder encoder) { this.encoder = encoder; }
 
-    public TokenResult emitir(Usuario usuario) {
+    public JwtTokenAdapter(JwtEncoder encoder) {
+        this.encoder = encoder;
+    }
+
+    @Override
+    public TokenEmitido emitir(Usuario usuario) {
         Instant agora = Instant.now();
         Instant expiracao = agora.plus(15, ChronoUnit.MINUTES);
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
@@ -27,11 +34,11 @@ public class TokenService {
                 .audience(List.of("auto-service-api"))
                 .claim("username", usuario.getUsername())
                 .claim("roles", List.of(usuario.getPapel().name()));
-        if (usuario.getCliente() != null) claims.claim("clienteId", usuario.getCliente().getId());
+        if (usuario.getCliente() != null) {
+            claims.claim("clienteId", usuario.getCliente().getId());
+        }
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
-        return new TokenResult(token, expiracao);
+        return new TokenEmitido(token, expiracao);
     }
-
-    public record TokenResult(String value, Instant expiresAt) {}
 }
