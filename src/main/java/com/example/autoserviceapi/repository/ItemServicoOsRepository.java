@@ -1,7 +1,7 @@
 package com.example.autoserviceapi.repository;
 
 import com.example.autoserviceapi.domain.ItemServicoOs;
-import com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse;
+import com.example.autoserviceapi.application.port.in.servico.TempoMedioServico;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -12,14 +12,14 @@ public interface ItemServicoOsRepository extends JpaRepository<ItemServicoOs, Lo
     boolean existsByServico_Id(Long servicoId);
 
     @Query("""
-            select new com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse(
+            select new com.example.autoserviceapi.application.port.in.servico.TempoMedioServico(
                 item.servico.id, item.servico.nome, avg(item.duracaoExecucaoMinutos), count(item.id))
             from ItemServicoOs item
             where item.duracaoExecucaoMinutos is not null
             group by item.servico.id, item.servico.nome
             order by item.servico.nome
             """)
-    List<TempoMedioServicoResponse> consultarTemposMedios();
+    List<TempoMedioServico> consultarTemposMedios();
 
     @Query("""
             select item

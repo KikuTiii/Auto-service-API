@@ -1,10 +1,18 @@
 package com.example.autoserviceapi.controller;
 
+import com.example.autoserviceapi.application.port.in.servico.AtualizarServicoCommand;
+import com.example.autoserviceapi.application.port.in.servico.AtualizarServicoUseCase;
+import com.example.autoserviceapi.application.port.in.servico.BuscarServicoPorIdUseCase;
+import com.example.autoserviceapi.application.port.in.servico.CadastrarServicoCommand;
+import com.example.autoserviceapi.application.port.in.servico.CadastrarServicoUseCase;
+import com.example.autoserviceapi.application.port.in.servico.ConsultarTemposMediosUseCase;
+import com.example.autoserviceapi.application.port.in.servico.DeletarServicoUseCase;
+import com.example.autoserviceapi.application.port.in.servico.ListarServicosUseCase;
+import com.example.autoserviceapi.application.port.in.servico.ServicoDetalhe;
 import com.example.autoserviceapi.dto.servico.AtualizarServicoRequest;
 import com.example.autoserviceapi.dto.servico.CriarServicoRequest;
 import com.example.autoserviceapi.dto.servico.ServicoResponse;
 import com.example.autoserviceapi.dto.servico.TempoMedioServicoResponse;
-import com.example.autoserviceapi.service.ServicoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,43 +28,75 @@ import io.swagger.v3.oas.annotations.Operation;
 @SecurityRequirement(name = "bearerAuth")
 public class ServicoController {
 
-    private final ServicoService servicoService;
+    private final CadastrarServicoUseCase cadastrarServicoUseCase;
+    private final ListarServicosUseCase listarServicosUseCase;
+    private final ConsultarTemposMediosUseCase consultarTemposMediosUseCase;
+    private final BuscarServicoPorIdUseCase buscarServicoPorIdUseCase;
+    private final AtualizarServicoUseCase atualizarServicoUseCase;
+    private final DeletarServicoUseCase deletarServicoUseCase;
 
-    public ServicoController(ServicoService servicoService) {
-        this.servicoService = servicoService;
+    public ServicoController(
+            CadastrarServicoUseCase cadastrarServicoUseCase,
+            ListarServicosUseCase listarServicosUseCase,
+            ConsultarTemposMediosUseCase consultarTemposMediosUseCase,
+            BuscarServicoPorIdUseCase buscarServicoPorIdUseCase,
+            AtualizarServicoUseCase atualizarServicoUseCase,
+            DeletarServicoUseCase deletarServicoUseCase
+    ) {
+        this.cadastrarServicoUseCase = cadastrarServicoUseCase;
+        this.listarServicosUseCase = listarServicosUseCase;
+        this.consultarTemposMediosUseCase = consultarTemposMediosUseCase;
+        this.buscarServicoPorIdUseCase = buscarServicoPorIdUseCase;
+        this.atualizarServicoUseCase = atualizarServicoUseCase;
+        this.deletarServicoUseCase = deletarServicoUseCase;
     }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public ServicoResponse cadastrar(@Valid @RequestBody CriarServicoRequest request) {
-        return servicoService.cadastrar(request);
+        return paraResponse(cadastrarServicoUseCase.cadastrar(
+                new CadastrarServicoCommand(request.nome(), request.precoAtual())));
     }
 
     @GetMapping
     public List<ServicoResponse> listar() {
-        return servicoService.listar();
+        return listarServicosUseCase.listarServicos().stream()
+                .map(this::paraResponse)
+                .toList();
     }
 
     @GetMapping("/tempos-medios")
     @Operation(summary = "Consultar tempo médio de execução por serviço",
             description = "Retorna a média em minutos e a quantidade de execuções finalizadas registradas para cada serviço.")
     public List<TempoMedioServicoResponse> consultarTemposMedios() {
-        return servicoService.consultarTemposMedios();
+        return consultarTemposMediosUseCase.consultarTemposMedios().stream()
+                .map(tempo -> new TempoMedioServicoResponse(
+                        tempo.servicoId(),
+                        tempo.nomeServico(),
+                        tempo.tempoMedioMinutos(),
+                        tempo.quantidadeExecucoes()
+                ))
+                .toList();
     }
 
     @GetMapping("/{id}")
     public ServicoResponse buscarPorId(@PathVariable Long id) {
-        return servicoService.buscarPorId(id);
+        return paraResponse(buscarServicoPorIdUseCase.buscarPorId(id));
     }
 
     @PutMapping("/{id}")
     public ServicoResponse atualizar(@PathVariable Long id, @Valid @RequestBody AtualizarServicoRequest request) {
-        return servicoService.atualizar(id, request);
+        return paraResponse(atualizarServicoUseCase.atualizar(
+                new AtualizarServicoCommand(id, request.nome(), request.precoAtual())));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletar(@PathVariable Long id) {
-        servicoService.deletar(id);
+        deletarServicoUseCase.deletar(id);
+    }
+
+    private ServicoResponse paraResponse(ServicoDetalhe servico) {
+        return new ServicoResponse(servico.servicoId(), servico.nome(), servico.precoAtual());
     }
 }
