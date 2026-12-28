@@ -73,3 +73,19 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auto-service-api
+  labels:
+    app: auto-service-api
+spec:
+  type: ClusterIP
+  selector:
+    app: auto-service-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
