@@ -1,10 +1,3 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: auto-service-api-config
-data:
-  DB_URL: jdbc:postgresql://postgres:5432/auto_service
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,7 +5,6 @@ metadata:
   labels:
     app: auto-service-api
 spec:
-  replicas: 3
   selector:
     matchLabels:
       app: auto-service-api
@@ -73,3 +65,19 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auto-service-api
+  labels:
+    app: auto-service-api
+spec:
+  type: ClusterIP
+  selector:
+    app: auto-service-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

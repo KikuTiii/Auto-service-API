@@ -105,6 +105,17 @@ Com o PostgreSQL e as variáveis de teste configurados, execute:
 
 O JaCoCo gera o relatório HTML em `target/site/jacoco/index.html` e verifica cobertura de linhas mínima de 80% nos pacotes `domain`, `domain.enums` e `service`. O comando `test` executa os testes, mas o relatório e a verificação são executados na fase `verify`.
 
+## Kubernetes: desenvolvimento e produção
+
+Os manifestos usam Kustomize: `k8s/base` contém os recursos compartilhados e `k8s/overlays/dev` e `k8s/overlays/prod` definem namespaces, configuração de ambiente e limites de escala.
+
+```powershell
+kubectl apply -k k8s/overlays/dev
+kubectl apply -k k8s/overlays/prod
+```
+
+Cada namespace precisa do Secret `auto-service-api-secrets` com `DB_USER`, `DB_PASSWORD`, `JWT_SECRET_BASE64`, `ADMIN_USERNAME` e `ADMIN_PASSWORD`. Não versione esses valores. O PostgreSQL também deve estar acessível pelo Service indicado em `config.env`; no overlay de produção, substitua o endereço de exemplo pelo endpoint privado do banco escolhido. O HPA requer o Metrics Server. O overlay dev escala de 1 a 3 réplicas; o prod usa de 3 a 10.
+
 ## Parar os serviços
 
 Para parar os containers mantendo os dados do PostgreSQL:
